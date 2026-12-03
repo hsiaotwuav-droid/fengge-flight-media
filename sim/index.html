@@ -206,6 +206,7 @@ body.inapp #inappHint{display:block}
 <section id="practice" class="screen">
   <div class="panel">
     <h2>練習模式</h2>
+    <div class="field"><label>練習時的隊伍（自由飛行、穿環、射門）</label><div class="seg" data-k="pTeam"><button data-v="0" class="red">紅隊</button><button data-v="1" class="blue">藍隊</button></div></div>
     <div class="list">
       <button class="item" data-act="free"><i>🛫</i><div><b>自由飛行</b><span>熟悉起飛、懸停、轉向，隨時按「重置」回起點</span></div></button>
       <button class="item" data-act="rings"><i>⭕</i><div><b>穿環挑戰</b><span>依序穿過 9 個環，挑戰最快時間</span></div></button>
@@ -351,7 +352,7 @@ const onOwnHalf = (t, x) => TEAM[t].dir > 0 ? x < 0 : x > 0;
 const yawFacing = (dx, dz) => Math.atan2(-dx, -dz);
 
 /* ---------- 設定（存在瀏覽器，失敗就用預設） ---------- */
-const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, volMotor: 1, volFx: 1, tailB: 1.9, labels: true, autoArm: true, name: '', pads: {} };
+const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, pTeam: 0, volMotor: 1, volFx: 1, tailB: 1.9, labels: true, autoArm: true, name: '', pads: {} };
 let SET = Object.assign({}, DEF_SET);
 function loadSet() { try { const s = JSON.parse(localStorage.getItem('fg_ds_set') || '{}'); SET = Object.assign({}, DEF_SET, s); if (SET.v !== 2) { SET.v = 2; SET.view = 'pilot'; } } catch (e) { } }
 function saveSet() { try { localStorage.setItem('fg_ds_set', JSON.stringify(SET)); } catch (e) { } }
@@ -1009,8 +1010,9 @@ function layoutViewports() {
 }
 
 /* ---------- 模式啟動 ---------- */
+const PT = () => SET.pTeam === 1 ? 1 : 0;
 function startFree() {
-  clearWorld(); W.mode = 'free'; const d = addDrone(0, 1, 'S'); startPos(d); d.place(-1.5, C.RB, 0, -Math.PI / 2);
+  clearWorld(); W.mode = 'free'; const pt = PT(); const d = addDrone(pt, 1, 'S'); startPos(d); d.place(pt ? 1.5 : -1.5, C.RB, 0, pt ? Math.PI / 2 : -Math.PI / 2);
   const pl = addPlayer(d, autoScheme()); d.setLabel(SET.labels ? '你' : '');
   layoutViewports(); UI.buildHud(); UI.toast('自由飛行：先按「解鎖」，再推油門起飛', 'info', 3.5); UI.tips(true);
 }
@@ -1020,10 +1022,11 @@ const RING_COURSE = [
   [1.2, 0.8, -0.8, 'x'], [0.0, 1.8, -0.8, 'x'], [-1.2, 1.2, -0.8, 'x'], [-2.5, 1.0, 0.0, 'z'],
 ];
 function startRings() {
-  clearWorld(); W.mode = 'rings'; const d = addDrone(0, 1, 'S'); d.place(-2.7, C.RB, 0.7, -Math.PI / 2);
+  clearWorld(); W.mode = 'rings'; const pt = PT(), ms = pt ? -1 : 1; const d = addDrone(pt, 1, 'S'); d.place(-2.7 * ms, C.RB, 0.7, -ms * Math.PI / 2);
   addPlayer(d, autoScheme()); d.setLabel(SET.labels ? '你' : '');
   const geoR = new THREE.TorusGeometry(0.32, 0.035, 12, 48);
-  RING_COURSE.forEach(([x, y, z, ax], i) => {
+  RING_COURSE.forEach(([x0, y, z, ax], i) => {
+    const x = x0 * ms;
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0f8a83, emissiveIntensity: 0.15, roughness: 0.4 });
     const m = new THREE.Mesh(geoR, mat); m.position.set(x, y, z); if (ax === 'x') m.rotation.y = Math.PI / 2; m.castShadow = true;
     const num = textSprite(String(i + 1), { size: 46, color: '#0b1a33', scale: 0.12 }); num.position.set(0, 0.42, 0); m.add(num);
@@ -1043,10 +1046,11 @@ function paintRings() {
 }
 function startShoot(withKeeper) {
   clearWorld(); W.mode = 'shoot'; W.opts = { keeper: withKeeper };
-  const d = addDrone(0, 0, 'S'); d.place(-1.0, C.RB, 0, -Math.PI / 2); addPlayer(d, autoScheme()); d.setLabel(SET.labels ? '你' : '');
-  if (withKeeper) { const k = addDrone(1, 1, 'D'); k.place(C.GOAL_X + 0.3, C.RB, 0, Math.PI / 2); k.armed = true; }
+  const pt = PT(), dr = TEAM[pt].dir;
+  const d = addDrone(pt, 0, 'S'); d.place(-dr * 1.0, C.RB, 0, -dr * Math.PI / 2); addPlayer(d, autoScheme()); d.setLabel(SET.labels ? '你' : '');
+  if (withKeeper) { const k = addDrone(1 - pt, 1, 'D'); k.place(dr * (C.GOAL_X + 0.3), C.RB, 0, dr * Math.PI / 2); k.armed = true; }
   W.shootGoals = 0; W.timeLeft = 60; W.phase = 'wait'; W.lv = AI_LV[0];
-  layoutViewports(); UI.buildHud(); UI.toast('射門練習：從正面穿過藍色球門。每次得分後要先退回己方半場', 'info', 4.5);
+  layoutViewports(); UI.buildHud(); UI.toast(`射門練習：從正面穿過${TEAM[1 - pt].name}的球門。每次得分後要先退回己方半場`, 'info', 4.5);
 }
 function startMatch(o) {
   // o: {players:[{team,slot,scheme,name}], lv, dur}
@@ -1082,12 +1086,13 @@ function tryArm(pl, inp, onlyArm) {
 }
 function resetPractice(pl) {
   const d = pl.drone;
-  if (W.mode === 'rings') { d.place(-2.7, C.RB, 0.7, -Math.PI / 2); W.ringIdx = 0; W.ringT0 = 0; W.ringTime = 0; paintRings(); }
+  const pt = PT(), dr = TEAM[pt].dir;
+  if (W.mode === 'rings') { d.place(-2.7 * dr, C.RB, 0.7, -dr * Math.PI / 2); W.ringIdx = 0; W.ringT0 = 0; W.ringTime = 0; paintRings(); }
   else if (W.mode === 'shoot') {
-    d.place(-1.0, C.RB, 0, -Math.PI / 2); W.mustReturn[0] = false; W.shootGoals = 0; W.timeLeft = 60; W.phase = 'wait';
-    const k = W.drones.find(x => x.team === 1); if (k) { k.place(C.GOAL_X + 0.3, C.RB, 0, Math.PI / 2); k.armed = true; }
+    d.place(-dr * 1.0, C.RB, 0, -dr * Math.PI / 2); W.mustReturn[pt] = false; W.shootGoals = 0; W.timeLeft = 60; W.phase = 'wait';
+    const k = W.drones.find(x => x.team === 1 - pt); if (k) { k.place(dr * (C.GOAL_X + 0.3), C.RB, 0, dr * Math.PI / 2); k.armed = true; }
   }
-  else d.place(-1.5, C.RB, 0, -Math.PI / 2);
+  else d.place(-dr * 1.5, C.RB, 0, -dr * Math.PI / 2);
   d.armed = false; pl.input.thAbs01 = 0; UI.toast('已重置位置', 'small', 1);
 }
 function step(dt) {
@@ -1559,7 +1564,7 @@ const UI = {
     $$('.screen').forEach(s => s.classList.toggle('show', s.id === id));
     this.screen = id;
     if (id === 'menu') { this.toHome(); }
-    if (id === 'settings') { this.syncSettings(); this.padList(); }
+    if (id === 'settings' || id === 'practice') { this.syncSettings(); if (id === 'settings') this.padList(); }
     if (id === 'calib') CAL.open();
     if (id === 'online') this.netAvail(NET.avail);
     if (id === 'matchset') this.syncMatchSet();
@@ -1611,12 +1616,12 @@ const UI = {
     if (p) this.go('pause'); else this.hideMenus();
   },
   segChange(k, v) {
-    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates' || k === 'volMotor' || k === 'volFx' || k === 'tailB') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'tailB') applyTail(); if (k === 'volMotor' || k === 'volFx') { AUDIO.setVol(); AUDIO.init(); if (k === 'volFx') AUDIO.ding(); } if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
+    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates' || k === 'volMotor' || k === 'volFx' || k === 'tailB' || k === 'pTeam') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'tailB') applyTail(); if (k === 'volMotor' || k === 'volFx') { AUDIO.setVol(); AUDIO.init(); if (k === 'volFx') AUDIO.ding(); } if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
     const m = this.matchCfg; if (k.startsWith('m_')) { const kk = k.slice(2); m[kk] = isNaN(+v) ? v : +v; this.syncMatchSet(); }
     if (k === 'n_lv') { NET.lv = +v; NET.push(); } if (k === 'n_dur') { NET.dur = +v; NET.push(); }
   },
   syncSettings() {
-    $$('#settings .seg').forEach(seg => { const v = String(SET[seg.dataset.k]); seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
+    $$('#settings .seg, #practice .seg').forEach(seg => { const v = String(SET[seg.dataset.k]); seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
     $('#nick').value = SET.name || ''; $('#nick2').value = SET.name || '';
   },
   syncMatchSet() {
@@ -1670,7 +1675,7 @@ const UI = {
       let a = '', b = '';
       if (W.mode === 'free') { a = '自由飛行'; b = '按「重置」回起點'; }
       if (W.mode === 'rings') { a = `下一環 ${Math.min(W.ringIdx + 1, W.pRings.length)} / ${W.pRings.length}`; const t = W.ringIdx === 0 ? 0 : W.ringIdx >= W.pRings.length ? W.ringTime : W.time - W.ringT0; const best = loadBest('rings'); b = `時間 ${t.toFixed(2)} 秒${best ? '　最佳 ' + (+best).toFixed(2) : ''}`; }
-      if (W.mode === 'shoot') { a = `進球 ${W.shootGoals}`; b = W.phase === 'wait' ? '解鎖後開始 60 秒計時' : `剩餘 ${Math.ceil(W.timeLeft)} 秒${W.mustReturn[0] ? '　先退回己方半場！' : ''}`; }
+      if (W.mode === 'shoot') { a = `進球 ${W.shootGoals}`; b = W.phase === 'wait' ? '解鎖後開始 60 秒計時' : `剩餘 ${Math.ceil(W.timeLeft)} 秒${W.mustReturn[PT()] ? '　先退回己方半場！' : ''}`; }
       $('#spA').textContent = a; $('#spB').textContent = b;
     }
     for (const pl of W.players) {
@@ -1702,7 +1707,7 @@ const UI = {
   ringArrow(pl) {
     const ar = pl.hud.querySelector('.parrow'); const r = W.mode === 'rings' ? W.pRings[W.ringIdx] : null;
     let target = r ? r.c : null;
-    if (W.mode === 'shoot' && !W.mustReturn[0]) target = new V3(C.GOAL_X, C.GOAL_Y, 0);
+    if (W.mode === 'shoot' && !W.mustReturn[PT()]) target = new V3(TEAM[PT()].dir * C.GOAL_X, C.GOAL_Y, 0);
     if (!target) { ar.style.display = 'none'; return; }
     const p = target.clone().project(pl.cam); const behind = p.z > 1;
     let x = p.x, y = p.y; if (behind) { x = -x; y = -y; }
