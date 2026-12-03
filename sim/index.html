@@ -509,7 +509,7 @@ function buildArena(sc) {
 /* ---------- 無人機模型 ---------- */
 const GEO = {};
 function geo(k, f) { return GEO[k] || (GEO[k] = f()); }
-function makeDroneMesh(team, striker) {
+function makeDroneMesh(team, striker, role) {
   const g = new THREE.Group();
   const col = TEAM[team].color, rr = C.RB;
   const cage = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.05 });
@@ -543,6 +543,12 @@ function makeDroneMesh(team, striker) {
   }
   // 機頭方向小箭頭
   const nose = new THREE.Mesh(geo('nose', () => new THREE.ConeGeometry(0.012, 0.03, 8)), front); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.012, -0.05); g.add(nose);
+  // 尾燈（FAI F9A-1.5 後方燈光單元）：裝在球框後半部（+z）。前鋒用對方隊伍色（紅隊藍、藍隊紅）；
+  // 其他人顏色由隊伍自選、要能互相區分，這裡用後衛黃、中場紫
+  const tailCol = striker ? TEAM[1 - team].color : (role === 'D' ? 0xf5c542 : 0xa855f7);
+  const tail = new THREE.Mesh(geo('tail', () => new THREE.SphereGeometry(0.011, 10, 8)), new THREE.MeshBasicMaterial({ color: tailCol })); tail.position.set(0, 0, rr); g.add(tail);
+  const tailGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: tailCol, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
+  tailGlow.scale.set(0.09, 0.09, 1); tailGlow.position.set(0, 0, rr + 0.004); g.add(tailGlow);
   // 陰影用實心球（主畫面看不到）
   const sh = new THREE.Mesh(geo('sh', () => new THREE.SphereGeometry(0.085, 12, 8)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   sh.castShadow = true; g.add(sh);
@@ -558,7 +564,7 @@ class Drone {
     this.p = new V3(); this.v = new V3(); this.yaw = 0; this.pitch = 0; this.roll = 0; this.thrust = 0;
     this.kp = 0; this.kr = 0; this.armed = false; this.battery = 100; this.ctrl = 'ai'; this.prevX = 0;
     this.spin = 0; this.held = false; this.label = null; this.hitCD = 0; this.aiT = 0; this.aiTarget = null; this.aiState = '';
-    const m = makeDroneMesh(team, role === 'S'); this.mesh = m.g; this.props = m.props; this.glow = m.glow;
+    const m = makeDroneMesh(team, role === 'S', role); this.mesh = m.g; this.props = m.props; this.glow = m.glow;
     this.cmd = { pitch: 0, roll: 0, yawRate: 0, thrust: 0 };
     this.throttleIn = 0; // 手動油門累積（鍵盤 ANGLE 用）
   }
@@ -1281,7 +1287,7 @@ const TUT = {
     { title: '球門', text: '兩端各有一個圓環球門，掛在場地上方、距離底線 1 公尺。FAI 建議尺寸：內徑 40 公分、外徑 70 公分。國內校際賽簡章：懸掛在離地 2 公尺處（量圓環內緣底部）。', cam: [[-0.4, 1.7, 2.9], [2.2, 1.35, 0]], show: ['gin', 'gdist', 'ghei'], demo: 'none' },
     { title: '無人機足球（Drone Ball）', text: '選手飛的是外面包著球型保護框的無人機，20 公分級的保護框直徑是 20 公分。保護框讓無人機可以互相碰撞，不會打壞螺旋槳。', cam: [[-0.55, 1.45, 0.55], [0, 1.25, 0]], demo: 'closeup' },
     { title: '隊伍與前鋒', text: '每隊上場 3～5 架，由主辦單位決定；國際錦標賽和國內校際賽的 20 公分級多為 3 架。每隊只有 1 架是「前鋒（Striker）」，只有前鋒能得分。', cam: [[0, 2.0, 2.9], [0, 1.55, 0]], demo: 'roles' },
-    { title: '怎麼認出前鋒？', text: 'FAI 規定：紅隊前鋒亮藍燈、藍隊前鋒亮紅燈，裁判和觀眾才看得出誰能得分。本模擬器另外用金色腰帶標示前鋒。', cam: [[-1.0, 1.75, 1.3], [-1.0, 1.55, 0]], demo: 'roles' },
+    { title: '怎麼認出前鋒？', text: 'FAI 規定：每顆球的主框有一圈隊伍色燈條（紅隊紅、藍隊藍），球的後半部還要裝一組尾燈。前鋒的尾燈用對方隊伍的顏色：紅隊前鋒亮藍燈、藍隊前鋒亮紅燈，裁判和觀眾才看得出誰能得分。其他人的尾燈顏色由隊伍自選。本模擬器另外用金色腰帶標示前鋒。', cam: [[-1.0, 1.75, 1.3], [-1.0, 1.55, 0]], demo: 'roles' },
     { title: '得分方式', text: '前鋒要從球門「正面」（面向中線那一側）完整穿過對方球門，才算得 1 分。', cam: [[0.15, 2.5, 1.35], [1.9, 2.15, 0]], demo: 'score' },
     { title: '這些都不算分', text: '從球門背面反穿過去、或不是前鋒的隊友穿過球門，都不算分。', cam: [[0.15, 2.5, 1.35], [1.9, 2.15, 0]], demo: 'noscore' },
     { title: '得分後要退回己方半場', text: '得分後，得分隊所有上場隊員都要立刻退回己方半場，才能再次進攻。沒退回就再進攻，會被判對方罰點球，那一球也不算。', cam: [[0, 5.2, 4.2], [0, 1, 0]], show: ['mid'], demo: 'return' },
