@@ -268,6 +268,7 @@ body.inapp #inappHint{display:block}
     <div class="field"><label>預設視角</label><div class="seg" data-k="view"><button data-v="pilot">選手區（固定）</button><button data-v="tv">場邊（固定）</button><button data-v="chase">追隨</button><button data-v="fpv">FPV</button></div><p class="muted small">選手區：站在網子外的選手區看，跟真的比賽一樣，畫面不會跟著無人機動。</p></div>
     <div class="field"><label>比賽自動解鎖</label><div class="seg" data-k="autoArm"><button data-v="true">開</button><button data-v="false">關（自己按解鎖）</button></div></div>
     <div class="field two"><div><label>油門聲音（引擎）</label><div class="seg" data-k="volMotor"><button data-v="0.5">小</button><button data-v="1">中</button><button data-v="2">大</button><button data-v="3.5">特大</button></div></div><div><label>得分／提示音</label><div class="seg" data-k="volFx"><button data-v="0.25">小</button><button data-v="0.5">中</button><button data-v="1">大</button></div></div></div>
+    <div class="field"><label>尾燈亮度</label><div class="seg" data-k="tailB"><button data-v="1">標準</button><button data-v="1.9">亮</button><button data-v="2.9">更亮</button><button data-v="4">超亮</button></div></div>
     <div class="field two"><div><label>音效</label><div class="seg" data-k="sound"><button data-v="true">開</button><button data-v="false">關</button></div></div><div><label>名牌</label><div class="seg" data-k="labels"><button data-v="true">開</button><button data-v="false">關</button></div></div></div>
     <div class="field"><label>畫質</label><div class="seg" data-k="quality"><button data-v="high">高（有影子）</button><button data-v="low">省電</button></div></div>
     <div class="field"><label>暱稱（線上對戰用）</label><input id="nick" maxlength="12" placeholder="例如：小明"></div>
@@ -350,7 +351,7 @@ const onOwnHalf = (t, x) => TEAM[t].dir > 0 ? x < 0 : x > 0;
 const yawFacing = (dx, dz) => Math.atan2(-dx, -dz);
 
 /* ---------- 設定（存在瀏覽器，失敗就用預設） ---------- */
-const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, volMotor: 1, volFx: 1, labels: true, autoArm: true, name: '', pads: {} };
+const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, volMotor: 1, volFx: 1, tailB: 1.9, labels: true, autoArm: true, name: '', pads: {} };
 let SET = Object.assign({}, DEF_SET);
 function loadSet() { try { const s = JSON.parse(localStorage.getItem('fg_ds_set') || '{}'); SET = Object.assign({}, DEF_SET, s); if (SET.v !== 2) { SET.v = 2; SET.view = 'pilot'; } } catch (e) { } }
 function saveSet() { try { localStorage.setItem('fg_ds_set', JSON.stringify(SET)); } catch (e) { } }
@@ -510,6 +511,9 @@ function buildArena(sc) {
 /* ---------- 無人機模型 ---------- */
 const GEO = {};
 function geo(k, f) { return GEO[k] || (GEO[k] = f()); }
+const TAILS = [];
+function TAILB() { return SET.tailB == null ? 1.9 : SET.tailB; }
+function applyTail() { const b = TAILB(); for (let i = TAILS.length - 1; i >= 0; i--) { const t = TAILS[i]; if (!t.glow.parent) { TAILS.splice(i, 1); continue; } t.glow.scale.set(0.09 * b, 0.09 * b, 1); t.core.scale.setScalar(Math.max(1, b * 0.75)); } }
 function makeDroneMesh(team, striker, role) {
   const g = new THREE.Group();
   const col = TEAM[team].color, rr = C.RB;
@@ -547,9 +551,9 @@ function makeDroneMesh(team, striker, role) {
   // 尾燈（FAI F9A-1.5 後方燈光單元）：裝在球框後半部（+z）。前鋒用對方隊伍色（紅隊藍、藍隊紅）；
   // 其他人顏色由隊伍自選、要能互相區分，這裡用後衛黃、中場紫
   const tailCol = striker ? TEAM[1 - team].color : (role === 'D' ? 0xf5c542 : 0xa855f7);
-  const tail = new THREE.Mesh(geo('tail', () => new THREE.SphereGeometry(0.016, 10, 8)), new THREE.MeshBasicMaterial({ color: tailCol })); tail.position.set(0, 0, rr); g.add(tail);
+  const tail = new THREE.Mesh(geo('tail', () => new THREE.SphereGeometry(0.011, 10, 8)), new THREE.MeshBasicMaterial({ color: tailCol })); tail.position.set(0, 0, rr); g.add(tail);
   const tailGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: tailCol, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
-  tailGlow.scale.set(0.17, 0.17, 1); tailGlow.position.set(0, 0, rr + 0.004); g.add(tailGlow);
+  tailGlow.scale.set(0.09 * TAILB(), 0.09 * TAILB(), 1); tail.scale.setScalar(Math.max(1, TAILB() * 0.75)); TAILS.push({ glow: tailGlow, core: tail }); tailGlow.position.set(0, 0, rr + 0.004); g.add(tailGlow);
   // 陰影用實心球（主畫面看不到）
   const sh = new THREE.Mesh(geo('sh', () => new THREE.SphereGeometry(0.085, 12, 8)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   sh.castShadow = true; g.add(sh);
@@ -1607,7 +1611,7 @@ const UI = {
     if (p) this.go('pause'); else this.hideMenus();
   },
   segChange(k, v) {
-    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates' || k === 'volMotor' || k === 'volFx') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'volMotor' || k === 'volFx') { AUDIO.setVol(); AUDIO.init(); if (k === 'volFx') AUDIO.ding(); } if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
+    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates' || k === 'volMotor' || k === 'volFx' || k === 'tailB') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'tailB') applyTail(); if (k === 'volMotor' || k === 'volFx') { AUDIO.setVol(); AUDIO.init(); if (k === 'volFx') AUDIO.ding(); } if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
     const m = this.matchCfg; if (k.startsWith('m_')) { const kk = k.slice(2); m[kk] = isNaN(+v) ? v : +v; this.syncMatchSet(); }
     if (k === 'n_lv') { NET.lv = +v; NET.push(); } if (k === 'n_dur') { NET.dur = +v; NET.push(); }
   },
