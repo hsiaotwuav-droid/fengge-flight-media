@@ -267,6 +267,7 @@ body.inapp #inappHint{display:block}
     <div class="field"><label>搖桿靈敏度（Rates）</label><div class="seg" data-k="rates"><button data-v="0">低</button><button data-v="1">中</button><button data-v="2">高</button></div></div>
     <div class="field"><label>預設視角</label><div class="seg" data-k="view"><button data-v="pilot">選手區（固定）</button><button data-v="tv">場邊（固定）</button><button data-v="chase">追隨</button><button data-v="fpv">FPV</button></div><p class="muted small">選手區：站在網子外的選手區看，跟真的比賽一樣，畫面不會跟著無人機動。</p></div>
     <div class="field"><label>比賽自動解鎖</label><div class="seg" data-k="autoArm"><button data-v="true">開</button><button data-v="false">關（自己按解鎖）</button></div></div>
+    <div class="field two"><div><label>油門聲音（引擎）</label><div class="seg" data-k="volMotor"><button data-v="0.5">小</button><button data-v="1">中</button><button data-v="2">大</button><button data-v="3.5">特大</button></div></div><div><label>得分／提示音</label><div class="seg" data-k="volFx"><button data-v="0.25">小</button><button data-v="0.5">中</button><button data-v="1">大</button></div></div></div>
     <div class="field two"><div><label>音效</label><div class="seg" data-k="sound"><button data-v="true">開</button><button data-v="false">關</button></div></div><div><label>名牌</label><div class="seg" data-k="labels"><button data-v="true">開</button><button data-v="false">關</button></div></div></div>
     <div class="field"><label>畫質</label><div class="seg" data-k="quality"><button data-v="high">高（有影子）</button><button data-v="low">省電</button></div></div>
     <div class="field"><label>暱稱（線上對戰用）</label><input id="nick" maxlength="12" placeholder="例如：小明"></div>
@@ -349,7 +350,7 @@ const onOwnHalf = (t, x) => TEAM[t].dir > 0 ? x < 0 : x > 0;
 const yawFacing = (dx, dz) => Math.atan2(-dx, -dz);
 
 /* ---------- 設定（存在瀏覽器，失敗就用預設） ---------- */
-const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, labels: true, autoArm: true, name: '', pads: {} };
+const DEF_SET = { v: 2, mode: 2, fly: 'alt', rates: 1, view: 'pilot', quality: 'high', sound: true, volMotor: 1, volFx: 1, labels: true, autoArm: true, name: '', pads: {} };
 let SET = Object.assign({}, DEF_SET);
 function loadSet() { try { const s = JSON.parse(localStorage.getItem('fg_ds_set') || '{}'); SET = Object.assign({}, DEF_SET, s); if (SET.v !== 2) { SET.v = 2; SET.view = 'pilot'; } } catch (e) { } }
 function saveSet() { try { localStorage.setItem('fg_ds_set', JSON.stringify(SET)); } catch (e) { } }
@@ -546,9 +547,9 @@ function makeDroneMesh(team, striker, role) {
   // 尾燈（FAI F9A-1.5 後方燈光單元）：裝在球框後半部（+z）。前鋒用對方隊伍色（紅隊藍、藍隊紅）；
   // 其他人顏色由隊伍自選、要能互相區分，這裡用後衛黃、中場紫
   const tailCol = striker ? TEAM[1 - team].color : (role === 'D' ? 0xf5c542 : 0xa855f7);
-  const tail = new THREE.Mesh(geo('tail', () => new THREE.SphereGeometry(0.011, 10, 8)), new THREE.MeshBasicMaterial({ color: tailCol })); tail.position.set(0, 0, rr); g.add(tail);
-  const tailGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: tailCol, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
-  tailGlow.scale.set(0.09, 0.09, 1); tailGlow.position.set(0, 0, rr + 0.004); g.add(tailGlow);
+  const tail = new THREE.Mesh(geo('tail', () => new THREE.SphereGeometry(0.016, 10, 8)), new THREE.MeshBasicMaterial({ color: tailCol })); tail.position.set(0, 0, rr); g.add(tail);
+  const tailGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: tailCol, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  tailGlow.scale.set(0.17, 0.17, 1); tailGlow.position.set(0, 0, rr + 0.004); g.add(tailGlow);
   // 陰影用實心球（主畫面看不到）
   const sh = new THREE.Mesh(geo('sh', () => new THREE.SphereGeometry(0.085, 12, 8)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   sh.castShadow = true; g.add(sh);
@@ -665,13 +666,15 @@ const AUDIO = {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       const c = new AC(); this.ctx = c;
       this.master = c.createGain(); this.master.gain.value = SET.sound ? 0.7 : 0; this.master.connect(c.destination);
+      this.busM = c.createGain(); this.busM.connect(this.master); this.busF = c.createGain(); this.busF.connect(this.master); this.setVol();
       const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = buf;
-      this.motor = this.makeMotor(0.0); this.crowd = this.makeMotor(0.0, true);
+      this.motor = this.makeMotor(0.0, false, this.busM); this.crowd = this.makeMotor(0.0, true, this.busF);
     } catch (e) { this.ctx = null; }
   },
   setOn(on) { if (this.master) this.master.gain.value = on ? 0.7 : 0; },
-  makeMotor(g0, soft) {
+  setVol() { if (!this.busM) return; this.busM.gain.value = SET.volMotor == null ? 1 : SET.volMotor; this.busF.gain.value = SET.volFx == null ? 1 : SET.volFx; },
+  makeMotor(g0, soft, bus) {
     const c = this.ctx;
     const o1 = c.createOscillator(); o1.type = 'sawtooth';
     const o2 = c.createOscillator(); o2.type = 'square';
@@ -681,7 +684,7 @@ const AUDIO = {
     const ng = c.createGain(); ng.gain.value = 0.35;
     const g = c.createGain(); g.gain.value = g0;
     const og = c.createGain(); og.gain.value = 0.18;
-    o1.connect(og); o2.connect(og); og.connect(lp); ns.connect(bp); bp.connect(ng); ng.connect(lp); lp.connect(g); g.connect(this.master);
+    o1.connect(og); o2.connect(og); og.connect(lp); ns.connect(bp); bp.connect(ng); ng.connect(lp); lp.connect(g); g.connect(bus || this.master);
     o1.start(); o2.start(); ns.start();
     return { o1, o2, g, lp, bp };
   },
@@ -697,12 +700,12 @@ const AUDIO = {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime; s = clamp(s, 0.05, 1);
     const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.playbackRate.value = 0.8 + Math.random() * 0.5;
     const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = kind === 'ball' ? 2600 : kind === 'ring' ? 1500 : 700; f.Q.value = kind === 'ball' ? 3 : 1.2;
-    const g = c.createGain(); n.connect(f); f.connect(g); g.connect(this.master); this.env(g, t, 0.003, 0.5 * s, kind === 'net' ? 0.18 : 0.09); n.start(t, Math.random()); n.stop(t + 0.3);
-    if (kind !== 'net') { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(kind === 'ring' ? 520 : 900, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.08); const og = c.createGain(); o.connect(og); og.connect(this.master); this.env(og, t, 0.002, 0.18 * s, 0.08); o.start(t); o.stop(t + 0.12); }
+    const g = c.createGain(); n.connect(f); f.connect(g); g.connect(this.busF); this.env(g, t, 0.003, 0.5 * s, kind === 'net' ? 0.18 : 0.09); n.start(t, Math.random()); n.stop(t + 0.3);
+    if (kind !== 'net') { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(kind === 'ring' ? 520 : 900, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.08); const og = c.createGain(); o.connect(og); og.connect(this.busF); this.env(og, t, 0.002, 0.18 * s, 0.08); o.start(t); o.stop(t + 0.12); }
   },
   beep(freq, dur, vol = 0.25, type = 'sine') {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
-    const o = c.createOscillator(); o.type = type; o.frequency.value = freq; const g = c.createGain(); o.connect(g); g.connect(this.master);
+    const o = c.createOscillator(); o.type = type; o.frequency.value = freq; const g = c.createGain(); o.connect(g); g.connect(this.busF);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.02);
   },
   horn() { if (!this.ctx) return; [0, 0.04].forEach((d, i) => setTimeout(() => { this.beep(i ? 466 : 349, 0.9, 0.16, 'square'); }, d * 1000)); },
@@ -710,14 +713,14 @@ const AUDIO = {
     if (!this.ctx) return; this.horn();
     const c = this.ctx, t = c.currentTime; const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true;
     const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.4; const g = c.createGain();
-    n.connect(f); f.connect(g); g.connect(this.master);
+    n.connect(f); f.connect(g); g.connect(this.busF);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2); n.start(t); n.stop(t + 2.3);
     [523, 659, 784, 1046].forEach((fr, i) => setTimeout(() => this.beep(fr, 0.22, 0.14, 'triangle'), 120 + i * 110));
   },
   whistle() {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime; const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 2900;
     const lfo = c.createOscillator(); lfo.frequency.value = 28; const lg = c.createGain(); lg.gain.value = 120; lfo.connect(lg); lg.connect(o.frequency);
-    const g = c.createGain(); o.connect(g); g.connect(this.master); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.03); g.gain.setValueAtTime(0.16, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    const g = c.createGain(); o.connect(g); g.connect(this.busF); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.03); g.gain.setValueAtTime(0.16, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     o.start(t); lfo.start(t); o.stop(t + 1); lfo.stop(t + 1);
   },
   ding() { this.beep(1318, 0.12, 0.2, 'triangle'); setTimeout(() => this.beep(1760, 0.2, 0.18, 'triangle'), 90); },
@@ -1604,7 +1607,7 @@ const UI = {
     if (p) this.go('pause'); else this.hideMenus();
   },
   segChange(k, v) {
-    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
+    if (k in SET) { SET[k] = (k === 'mode' || k === 'rates' || k === 'volMotor' || k === 'volFx') ? +v : (v === 'true' ? true : v === 'false' ? false : v); saveSet(); if (k === 'sound') AUDIO.setOn(SET.sound); if (k === 'volMotor' || k === 'volFx') { AUDIO.setVol(); AUDIO.init(); if (k === 'volFx') AUDIO.ding(); } if (k === 'quality') this.toast('畫質設定重新整理頁面後生效', 'small', 2); if (k === 'view') W.players.forEach(p => p.view = SET.view); this.tipsFill(); return; }
     const m = this.matchCfg; if (k.startsWith('m_')) { const kk = k.slice(2); m[kk] = isNaN(+v) ? v : +v; this.syncMatchSet(); }
     if (k === 'n_lv') { NET.lv = +v; NET.push(); } if (k === 'n_dur') { NET.dur = +v; NET.push(); }
   },
