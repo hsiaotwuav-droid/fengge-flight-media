@@ -170,5 +170,16 @@ ap.onclick=()=>{if(state!=='idle')return;
 setH(30);resize();setAp();
 const fixOv=()=>{ov.style.top=document.querySelector('header').getBoundingClientRect().bottom+'px'};fixOv();window.addEventListener('resize',fixOv);
 </script>
+<script>/* 遊玩計數：只記次數，不記任何個人資料 */
+(function(){var G=location.pathname.split('/').filter(Boolean).pop()==='index.html'?location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]:location.pathname.split('/').filter(Boolean).pop();
+function hit(k){try{if(navigator.webdriver||/^(localhost|127\.|file)/.test(location.hostname)||location.protocol==='file:')return;fetch('https://abacus.jasoncameron.dev/hit/fengge-flight-games/'+G+'-'+k,{keepalive:true,mode:'cors'}).catch(function(){})}catch(e){}}
+function once(k){try{if(sessionStorage.getItem('fc_'+G+k))return;sessionStorage.setItem('fc_'+G+k,1)}catch(e){}hit(k)}
+once('open');
+function wrap(n,f){try{var o=window[n];if(typeof o==='function')window[n]=function(){try{f()}catch(e){}return o.apply(this,arguments)}}catch(e){}}
+var wp=false;function played(){if(!wp){wp=true;once('play')}}
+wrap('showResult',played);if(typeof window.showResult!=='function')wrap('finish',played);
+wrap('final',function(){hit('done')});
+})();
+</script>
 </body>
 </html>
