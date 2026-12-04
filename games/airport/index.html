@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>機場禁飛圈挑戰｜鋒哥飛行</title>
+<meta name="description" content="站在機場圍牆外，就能飛無人機嗎？5 關小遊戲：看懂紅黃綠地圖、高度限制、官方查詢、誰能申請、違規後果。">
+<meta property="og:title" content="機場禁飛圈挑戰｜站在圍牆外，真的能飛嗎？">
+<meta property="og:description" content="5 關小遊戲：紅黃綠地圖怎麼看？黃色區域能飛多高？朋友已經挑戰了，換你！">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#04101f;color:#e8f6f8;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+header{position:relative;z-index:6;display:flex;align-items:center;padding:10px 14px;background:#06182a;border-bottom:1px solid rgba(127,243,227,.25)}
+.hm{flex:none;width:34px;height:34px;border-radius:10px;background:#1b3a4e;border:1px solid rgba(127,243,227,.35);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;margin-right:8px}
+.brand{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900;font-size:15px;color:#F2CF7E}
+.lvl{font-size:14px;color:#cfe8ee;white-space:nowrap}.lvl b{color:#7FF3E3}
+.clk{display:none;margin-left:8px;font-size:14px;font-weight:900;color:#F2CF7E;white-space:nowrap}
+#scene{position:relative;flex:none;height:34vh;min-height:200px;overflow:hidden;border-bottom:1px solid rgba(127,243,227,.2);background:#0b2335}
+#scene svg{width:100%;height:100%;display:block}
+#app.flash #scene{animation:fl .5s}
+@keyframes fl{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,107,98,0)}40%{box-shadow:inset 0 0 0 6px rgba(255,107,98,.9)}}
+#hud{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:10px;background:rgba(4,16,31,.82);border:1px solid rgba(127,243,227,.4);font-size:13.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000;max-width:70%}
+.spot{cursor:pointer}
+.spot.no circle.sp{animation:sh .45s;stroke:#ff6b62}
+.spot.ok circle.sp{stroke:#7FF3E3;fill:#14857b}
+@keyframes sh{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.main{flex:1;display:flex;flex-direction:column;padding:10px 14px 12px;background:#06182a;overflow:auto}
+.q{font-size:16px;font-weight:900;text-align:center;color:#F2CF7E;line-height:1.5}
+.sub{font-size:12.5px;text-align:center;color:rgba(190,235,255,.7);margin-top:3px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{border:1px solid rgba(127,243,227,.35);border-radius:14px;padding:12px 12px;font-size:15.5px;font-weight:800;font-family:inherit;color:#e8f6f8;background:linear-gradient(180deg,#123449,#0b2335);line-height:1.4;text-align:left}
+.opt:active{transform:scale(.98)}
+.opt.no{animation:shx .45s;border-color:#ff6b62;background:linear-gradient(180deg,#4a1716,#2a0d0c);opacity:.7}
+@keyframes shx{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.fb{min-height:44px;margin-top:9px;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.5;text-align:center;display:none}
+.fb.on{display:block}
+.fb.bad{background:rgba(255,107,98,.12);border:1px solid rgba(255,107,98,.55);color:#ffd2cf}
+.fb.ok{background:rgba(46,196,182,.12);border:1px solid rgba(127,243,227,.55);color:#c9fff7}
+.rrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+.hval{min-width:84px;text-align:center;font-weight:900;font-size:28px;color:#7FF3E3}
+.hval small{font-size:14px;color:#9fd8cf;font-weight:700}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;background:linear-gradient(90deg,#2EC4B6 0%,#2EC4B6 var(--p,10%),#1b3a4e var(--p,10%));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#F2CF7E;border:4px solid #04101f;box-shadow:0 0 0 2px #F2CF7E,0 0 18px rgba(242,207,126,.6)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#F2CF7E;border:4px solid #04101f}
+.btn{margin-top:10px;width:100%;border:0;border-radius:16px;padding:15px;font-size:19px;font-weight:900;font-family:inherit;background:linear-gradient(180deg,#e5463d,#b8241c);color:#fff;box-shadow:0 6px 20px rgba(229,70,61,.35)}
+.btn.alt{background:linear-gradient(180deg,#2EC4B6,#14857b);box-shadow:0 6px 20px rgba(46,196,182,.3)}
+.btn.dk{background:#1b3a4e;box-shadow:none;font-size:16px;padding:12px}
+.btn.lk{display:block;text-decoration:none;text-align:center;background:#1b3a4e;box-shadow:none;font-size:16px;padding:12px;border:1px solid rgba(242,207,126,.6);color:#F2CF7E}
+#ov{position:fixed;left:0;right:0;bottom:0;top:55px;background:rgba(2,8,16,.82);display:none;align-items:center;justify-content:center;padding:16px 20px;z-index:5}
+#ov.on{display:flex}
+.card{width:100%;max-width:420px;max-height:100%;overflow:auto;background:linear-gradient(180deg,#0e2a3d,#06182a);border:1px solid rgba(127,243,227,.35);border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h2{font-size:25px;font-weight:900;margin-bottom:4px}
+.card .big{font-size:50px;font-weight:900;color:#F2CF7E;line-height:1.1}
+.card p{font-size:15px;line-height:1.6;color:#cfe8ee;margin:8px 0}
+.card .note{font-size:12px;color:rgba(190,235,255,.55)}
+.ok{color:#7FF3E3}.bad{color:#ff6b62}.warn{color:#F2CF7E}
+.mode .btn{text-align:left;padding:13px 16px}.mode .btn small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}
+.vs{margin:10px 0;padding:10px;border-radius:14px;background:rgba(242,207,126,.1);border:1px solid rgba(242,207,126,.5);font-size:15px;line-height:1.55;color:#ffe9b8}
+.recap{text-align:left;margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,107,98,.08);border:1px solid rgba(255,107,98,.35);font-size:13.5px;line-height:1.6;color:#ffd2cf}
+.nick{width:100%;margin-top:8px;padding:11px 12px;border-radius:12px;border:1px solid rgba(127,243,227,.45);background:#0b2335;color:#fff;font-size:16px;font-family:inherit;text-align:center}
+.ask{margin-top:12px;padding:10px;border-radius:14px;background:rgba(46,196,182,.1);border:1px solid rgba(127,243,227,.45);font-size:15px;line-height:1.55}
+.chip{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12.5px;font-weight:900;margin:0 2px}
+.chip.r{background:#d9453c;color:#fff}.chip.y{background:#c9a24a;color:#1a1200}.chip.g{background:#1f8f7e;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><a class="hm" href="../" aria-label="回遊戲入口">🏠</a><div class="brand">鋒哥飛行｜機場禁飛圈挑戰</div><div class="lvl">第 <b id="lv">1</b> / 5 關　總分 <b id="sc">0</b></div><span class="clk" id="clk">⏱ 0.0</span></header>
+ <div id="scene"><svg id="sv" viewBox="0 0 390 260" preserveAspectRatio="xMidYMid slice"></svg><div id="hud"></div></div>
+ <div class="main" id="main"></div>
+</div>
+<div id="ov"><div class="card" id="card"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const app=$('app'),main=$('main'),ov=$('ov'),card=$('card'),sv=$('sv');
+const LIMIT_YELLOW=60; // 黃色區域高度上限（公尺）
+// 關卡類型：map 點地圖｜alt 拉高度｜opts 選擇情境
+const LEVELS=[
+ {title:'哪裡不能飛',type:'map',hint:'新手提示：像紅綠燈，紅色就是「停」',
+  q:'機場旁有 4 個起飛點，哪一個「完全不能飛」？點地圖上的點',
+  spots:[{n:'①',x:112,y:66,z:'y'},{n:'②',x:215,y:168,z:'r'},{n:'③',x:325,y:205,z:'g'},{n:'④',x:60,y:190,z:'g'}],
+  why:{y:'這裡是<b>黃色</b>，不是完全禁止，但有高度限制。',g:'這裡是<b>綠色</b>，離機場夠遠，照一般規定飛就好。'},
+  learn:'紅色是禁航區，一般人完全不能飛。黃色、綠色的限制不一樣，下一關看。'},
+ {title:'黃色能飛多高',type:'alt',hint:'新手提示：黃色是「小心」，比綠色（120 m）低',
+  q:'你站在機場旁的黃色區域，把高度拉到「最高能飛」的位置，再按起飛',
+  learn:'黃色區域限高 60 公尺；綠色是 120 公尺以下。顏色不同，高度上限也不同。'},
+ {title:'起飛前查哪裡',type:'opts',hint:'新手提示：起飛前要看「官方」的圖資',
+  q:'朋友傳來某地圖軟體的截圖：「這裡綠色，可以飛 👍」。你起飛前該怎麼做？',
+  opts:[
+   {t:'相信朋友，直接飛',why:'那個軟體不是民航局的圖，範圍可能沒更新。不能只靠別人說。'},
+   {t:'用民航局官方網站（遙控無人機管理資訊系統）或手機應用程式 DRONE MAP 再確認',ok:1},
+   {t:'看四周沒有飛機，就可以飛',why:'禁飛範圍是依公告劃定的，不是看有沒有看到飛機。'},
+   {t:'先飛低一點試試看',why:'紅色禁航區從地面起就禁止，飛多低都一樣。不確定就先別飛，先查官方圖資。'}],
+  learn:'起飛前一定查官方圖資：民航局官方網站（遙控無人機管理資訊系統），或手機應用程式 DRONE MAP。'},
+ {title:'誰能申請',type:'opts',hint:'新手提示：不是有證就能申請',
+  q:'想在機場旁的紅色區域飛，誰可以向民航局申請？',
+  opts:[
+   {t:'任何人，只要無人機有註冊',why:'註冊只是基本規定，不代表能進紅區。'},
+   {t:'持有專業操作證的個人',why:'個人不能申請，就算有專業操作證也一樣。'},
+   {t:'政府機關（構）、學校或法人',ok:1},
+   {t:'住在機場附近的居民',why:'住得近沒有特別資格，個人一樣不能申請。'}],
+  learn:'紅色區域只有政府機關（構）、學校或法人，才能向民航局申請，經同意後才能飛。個人不能申請。'},
+ {title:'違規會怎樣',type:'opts',hint:'新手提示：機場周邊比一般禁飛區更重',
+  q:'有人在機場旁的紅色區域飛無人機，被民航局查到，會怎樣？',
+  opts:[
+   {t:'口頭勸導，下次注意就好',why:'這是違法，不是勸導就了事。'},
+   {t:'罰 3 萬～15 萬元',why:'3 萬～15 萬是飛進「縣市政府公告區域」的罰則。機場周邊的紅色區域更重。'},
+   {t:'廢止操作證、罰 30 萬～150 萬元，無人機還可能被沒入',ok:1},
+   {t:'降落後沒被發現就沒事',why:'飛行紀錄和通報都可能被查到，抱著僥倖心態很危險。'}],
+  learn:'在禁航區、限航區或機場四周範圍內飛，會被廢止操作證、處 30 萬～150 萬元罰鍰，無人機還可能被沒入。'}
+];
+let lv=0,total=0,wrong=0,mode='',mist=[],playMs=0,segT=0,clkI=null,nick='',lvScore=0,alt=20;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=new URLSearchParams(location.search);
+const CH=(()=>{const s=parseInt(P.get('c'),10),t=parseFloat(P.get('t'));if(!(s>=0&&s<=500))return null;
+ return{s,t:(t>0&&t<3600)?t:0,n:esc((P.get('n')||'').slice(0,8))||'你朋友',m:P.get('m')==='h'?'h':'e'}})();
+const secs=()=>(playMs/1000).toFixed(1);
+function segStart(){segT=performance.now();clearInterval(clkI);if(mode==='h')clkI=setInterval(()=>{$('clk').textContent='⏱ '+((playMs+performance.now()-segT)/1000).toFixed(1)},100)}
+function segStop(){if(segT){playMs+=performance.now()-segT;segT=0}clearInterval(clkI);if(mode==='h')$('clk').textContent='⏱ '+secs()}
+function addMist(s){mist.push({lv:lv+1,t:LEVELS[lv].title,s})}
+function hud(h){$('hud').innerHTML=h}
+function bad(){app.classList.remove('flash');void app.offsetWidth;app.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+const sub=L=>mode==='h'?'挑戰模式：沒有提示，計時中':L.hint;
+// ---------- 場景 ----------
+const DRONE=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s||1})"><line x1="-22" y1="-4" x2="22" y2="-4" stroke="#2b2f36" stroke-width="4" stroke-linecap="round"/><rect x="-12" y="-12" width="24" height="12" rx="4" fill="#2a6fdb" stroke="#123" stroke-width="1.2"/><ellipse cx="-22" cy="-8" rx="10" ry="2.2" fill="#111" opacity=".75"/><ellipse cx="22" cy="-8" rx="10" ry="2.2" fill="#111" opacity=".75"/></g>`;
+function sceneMap(L){return `<rect width="390" height="260" fill="#12372f"/>
+ <g stroke="rgba(127,243,227,.08)" stroke-width="1">${[...Array(10)].map((_,i)=>`<line x1="${i*40}" y1="0" x2="${i*40}" y2="260"/>`).join('')}${[...Array(7)].map((_,i)=>`<line x1="0" y1="${i*40}" x2="390" y2="${i*40}"/>`).join('')}</g>
+ <circle cx="195" cy="130" r="128" fill="#c9a24a" opacity=".55"/><circle cx="195" cy="130" r="70" fill="#d9453c" opacity=".75"/>
+ <rect x="125" y="124" width="140" height="12" rx="3" fill="#e8f6f8"/><g stroke="#33424d" stroke-width="2" stroke-dasharray="8 8"><line x1="132" y1="130" x2="258" y2="130"/></g>
+ <text x="195" y="116" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" stroke="#04101f" stroke-width="3" paint-order="stroke">機場</text>
+ ${L.spots.map((s,i)=>`<g class="spot" data-i="${i}"><circle class="sp" cx="${s.x}" cy="${s.y}" r="17" fill="#04101f" stroke="#fff" stroke-width="2.5"/><text x="${s.x}" y="${s.y+6}" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${s.n}</text></g>`).join('')}`}
+function altY(h){return 214-h/150*184}
+function sceneAlt(){const y60=altY(LIMIT_YELLOW);return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ee"/><stop offset="1" stop-color="#cdebff"/></linearGradient></defs>
+ <rect width="390" height="260" fill="url(#sky)"/><circle cx="340" cy="38" r="18" fill="#fff3b0"/><circle cx="340" cy="38" r="28" fill="#fff3b0" opacity=".25"/>
+ <rect y="214" width="390" height="46" fill="#c9a24a"/><text x="195" y="242" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1200">機場旁・黃色區域</text>
+ ${[0,30,60,90,120,150].map(m=>`<line x1="40" y1="${altY(m)}" x2="390" y2="${altY(m)}" stroke="rgba(4,16,31,.25)" stroke-dasharray="3 6"/><text x="34" y="${altY(m)+4}" text-anchor="end" font-size="11" font-weight="800" fill="#06223a">${m}</text>`).join('')}
+ <text x="6" y="14" font-size="11" font-weight="800" fill="#06223a">高度(公尺)</text>
+ <g id="dr"></g>`}
+function drawAlt(h,boom){const g=$('dr');if(!g)return;const y=altY(h);g.innerHTML=DRONE(195,y,1.3)+`<text x="232" y="${y+4}" font-size="15" font-weight="900" fill="#04101f" stroke="#fff" stroke-width="3" paint-order="stroke">${h} m</text>`+(boom?`<circle cx="195" cy="${y-8}" r="34" fill="#ff6b62" opacity=".35"/><text x="195" y="${y-44}" text-anchor="middle" font-size="16" font-weight="900" fill="#b8241c" stroke="#fff" stroke-width="3" paint-order="stroke">超過上限！</text>`:'')}
+function scenePhone(){return `<rect width="390" height="260" fill="#0b2335"/>
+ <rect x="130" y="12" width="130" height="236" rx="20" fill="#111c26" stroke="#7FF3E3" stroke-width="2"/><rect x="140" y="34" width="110" height="190" rx="8" fill="#12372f"/>
+ <circle cx="195" cy="120" r="44" fill="#1f8f7e" opacity=".7"/><circle cx="195" cy="120" r="14" fill="#04101f" stroke="#fff" stroke-width="2"/><text x="195" y="125" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">你</text>
+ <text x="195" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#9fd8cf">某地圖軟體（非民航局）</text>
+ <rect x="16" y="50" width="108" height="46" rx="12" fill="#2EC4B6"/><text x="70" y="70" text-anchor="middle" font-size="12" font-weight="900" fill="#04101f">朋友：</text><text x="70" y="87" text-anchor="middle" font-size="12" font-weight="900" fill="#04101f">這裡綠色可以飛</text>
+ <text x="327" y="130" text-anchor="middle" font-size="40">❓</text>`}
+function sceneWho(){const it=[['👤','個人'],['🏛️','政府機關'],['🏫','學校'],['🏢','法人']];return `<rect width="390" height="260" fill="#0b2335"/>
+ <rect x="130" y="20" width="130" height="70" rx="12" fill="#d9453c" opacity=".85"/><text x="195" y="52" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">紅色區域</text><text x="195" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">要向民航局申請</text>
+ ${it.map((a,i)=>`<g transform="translate(${28+i*88},150)"><rect width="76" height="80" rx="14" fill="#123449" stroke="rgba(127,243,227,.4)"/><text x="38" y="38" text-anchor="middle" font-size="28">${a[0]}</text><text x="38" y="64" text-anchor="middle" font-size="12.5" font-weight="900" fill="#e8f6f8">${a[1]}</text></g>`).join('')}
+ <text x="195" y="128" text-anchor="middle" font-size="22" fill="#F2CF7E">▼ ？ ▼</text>`}
+function sceneFine(){return `<rect width="390" height="260" fill="#0b2335"/>
+ <rect x="30" y="34" width="150" height="90" rx="12" fill="#12372f" stroke="#7FF3E3"/><text x="105" y="62" text-anchor="middle" font-size="13" font-weight="900" fill="#9fd8cf">操作證</text><text x="105" y="92" text-anchor="middle" font-size="22" font-weight="900" fill="#ff6b62">❌ 廢止？</text>
+ <rect x="210" y="34" width="150" height="90" rx="12" fill="#12372f" stroke="#F2CF7E"/><text x="285" y="62" text-anchor="middle" font-size="13" font-weight="900" fill="#9fd8cf">罰鍰</text><text x="285" y="92" text-anchor="middle" font-size="22" font-weight="900" fill="#F2CF7E">？ 萬元</text>
+ <g transform="translate(195,178)">${DRONE(0,0,1.6)}</g><text x="195" y="232" text-anchor="middle" font-size="14" font-weight="900" fill="#cfe8ee">無人機：可能被沒入？</text>
+ <g stroke="#ff6b62" stroke-width="3" stroke-dasharray="6 6" fill="none"><circle cx="195" cy="170" r="52" opacity=".6"/></g>`}
+function drawScene(){const L=LEVELS[lv];sv.innerHTML=L.type==='map'?sceneMap(L):L.type==='alt'?sceneAlt():lv===2?scenePhone():lv===3?sceneWho():sceneFine();
+ hud(L.type==='map'?'👀 俯視圖：紅、黃、綠區':L.type==='alt'?'📏 你在黃色區域':lv===2?'📱 要不要相信？':lv===3?'🏛️ 申請資格':'⚖️ 後果')}
+// ---------- 玩法 ----------
+function play(){const L=LEVELS[lv];wrong=0;$('lv').textContent=lv+1;drawScene();segStart();
+ const q='<div class="q">'+L.q+'</div><div class="sub">'+sub(L)+'</div>';
+ if(L.type==='map'){main.innerHTML=q+'<div class="fb" id="fb"></div>';
+  sv.querySelectorAll('.spot').forEach(g=>g.onclick=()=>tapSpot(g));return}
+ if(L.type==='alt'){alt=20;main.innerHTML=q+'<div class="rrow"><div class="hval"><span id="hv">20</span><small> m</small></div><input id="rg" type="range" min="10" max="150" step="1" value="20"></div><div class="fb" id="fb"></div><button class="btn" id="go">▶ 起飛</button>';
+  const rg=$('rg');const setP=()=>{rg.style.setProperty('--p',((rg.value-10)/140*100)+'%')};setP();drawAlt(20);
+  rg.oninput=()=>{alt=+rg.value;$('hv').textContent=alt;setP();drawAlt(alt)};
+  $('go').onclick=()=>takeoff();return}
+ main.innerHTML=q+'<div class="opts">'+L.opts.map((o,i)=>'<button class="opt" data-i="'+i+'">'+o.t+'</button>').join('')+'</div><div class="fb" id="fb"></div>';
+ main.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickOpt(b))}
+function tapSpot(g){const L=LEVELS[lv],s=L.spots[+g.dataset.i],fb=$('fb');if(g.classList.contains('ok'))return;
+ if(s.z==='r'){g.classList.add('ok');fb.className='fb ok on';fb.innerHTML='✅ 對！這裡是<b>紅色</b>，禁航區，不能飛。';setTimeout(finish,900)}
+ else{wrong++;addMist('點了②以外的點（'+s.n+' 是'+(s.z==='y'?'黃':'綠')+'色）');g.classList.remove('no');void g.getBoundingClientRect();g.classList.add('no');bad();
+  fb.className='fb bad on';fb.innerHTML='❌ '+L.why[s.z]+'<br><span style="font-size:12px;opacity:.8">−25 分</span>'}}
+function pickOpt(b){const L=LEVELS[lv],o=L.opts[+b.dataset.i],fb=$('fb');
+ if(o.ok){fb.className='fb ok on';fb.innerHTML='✅ 對！';main.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.style.borderColor='#7FF3E3';setTimeout(finish,900)}
+ else{wrong++;addMist('選了「'+o.t.replace(/（.*?）/g,'')+'」');b.classList.remove('no');void b.offsetWidth;b.classList.add('no');bad();
+  fb.className='fb bad on';fb.innerHTML='❌ '+o.why+'<br><span style="font-size:12px;opacity:.8">−25 分</span>'}}
+function takeoff(){const fb=$('fb');
+ if(alt>LIMIT_YELLOW){wrong++;addMist('在黃色區域飛到 '+alt+' m（上限 60 m）');drawAlt(alt,true);bad();
+  fb.className='fb bad on';fb.innerHTML='❌ '+alt+' m 超過了！黃色區域限高 <b>60 m</b>。<br><span style="font-size:12px;opacity:.8">−25 分，把高度調低再試一次</span>'}
+ else{fb.className='fb ok on';fb.innerHTML='✅ '+alt+' m，在黃色區域的上限內。'+(alt<45?'<br><span style="font-size:13px">其實可以再高一些，上限是 60 m。</span>':'');$('go').disabled=true;setTimeout(finish,1100)}}
+function finish(){segStop();const L=LEVELS[lv];lvScore=Math.max(0,100-25*wrong);total+=lvScore;$('sc').textContent=total;
+ const t=wrong===0?'完美！':lvScore>=50?'好險':'再記一次';const cls=wrong===0?'ok':lvScore>=50?'warn':'bad';const last=lv>=LEVELS.length-1;
+ card.innerHTML='<h2 class="'+cls+'">'+t+'</h2><div class="big">+'+lvScore+'</div>'+(wrong?'<p class="warn">錯 '+wrong+' 次，每次扣 25 分</p>':'')+'<p><b>'+L.learn+'</b></p><button class="btn alt" id="nx">'+(last?'看總成績':'下一關 ▶')+'</button><button class="btn dk" id="rt">這關重來一次</button>';
+ ov.classList.add('on');
+ $('nx').onclick=()=>{ov.classList.remove('on');if(last)final();else{lv++;intro()}};
+ $('rt').onclick=()=>{total-=lvScore;$('sc').textContent=total;mist=mist.filter(m=>m.lv!==lv+1);ov.classList.remove('on');intro()}}
+async function copyOrShare(btn,text,okTxt,useShare){try{if(useShare&&navigator.share){await navigator.share({title:'機場禁飛圈挑戰',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);btn.textContent=okTxt}catch(e){prompt('長按複製這段文字：',text)}}
+function final(){const g=total>=500?'機場周邊零失誤':total>=400?'合格飛手':total>=250?'再看一次影片':'先別飛機場旁';
+ const H=mode==='h',sec=secs(),mName=H?'挑戰模式':'新手模式';
+ let vs='';
+ if(CH){const byT=total===CH.s&&H&&CH.t>0,win=total>CH.s||(byT&&+sec<CH.t),lose=total<CH.s||(byT&&+sec>CH.t);
+  const res=win?'🏆 你贏了！傳回去讓他知道':lose?(total<CH.s?'😤 差 '+(CH.s-total)+' 分，再挑戰一次？':'😤 同分但慢了 '+(+sec-CH.t).toFixed(1)+' 秒，再挑戰一次？'):'🤝 平手！再來一場分高下';
+  vs='<div class="vs">'+CH.n+'：<b>'+CH.s+' 分</b>'+(CH.t?'・'+CH.t+' 秒':'')+'<br>你：<b>'+total+' 分</b>'+(H?'・'+sec+' 秒':'')+'<br><b style="font-size:18px">'+res+'</b></div>'}
+ const lvs=[...new Set(mist.map(m=>m.lv))];
+ const recap=mist.length?'<div class="recap"><b>你錯在這裡：</b><br>'+mist.map(m=>'第 '+m.lv+' 關〈'+m.t+'〉'+esc(m.s)).join('<br>')+'</div>':'<p class="ok"><b>全部零失誤 👏</b></p>';
+ const cmt='#機場禁飛圈挑戰 '+mName+' '+total+' 分'+(H?'・'+sec+' 秒':'')+(lvs.length?'，我錯在第 '+lvs.join('、')+' 關':'，零失誤！');
+ card.innerHTML='<h2>總成績・'+mName+'</h2><div class="big">'+total+'<span style="font-size:24px;color:#9fd8cf"> / 500</span></div>'+(H?'<p class="warn" style="font-size:18px;font-weight:900">⏱ '+sec+' 秒</p>':'')+'<p class="warn" style="font-size:22px;font-weight:900">'+g+'</p>'+vs+recap
+  +'<p>口訣：<br><b>紅色不能飛，黃色限 60 m，綠色 120 m 以下；<br>起飛前查官方圖資，個人不能申請紅區。</b></p>'
+  +'<input class="nick" id="nk" maxlength="8" placeholder="你的暱稱（可不填）" value="'+esc(nick)+'">'
+  +'<button class="btn" id="sh">⚔️ 下戰帖：傳給朋友挑戰我</button>'
+  +'<div class="ask">💬 <b>你錯在哪一關？</b>到影片留言區告訴鋒哥，看看大家最常錯哪一關！<button class="btn dk" id="cm" style="margin-top:8px">複製我的成績，貼到留言</button></div>'
+  +(H?'':'<button class="btn alt" id="hd">🔥 敢不敢開「挑戰模式」？沒提示＋計時</button>')
+  +'<button class="btn dk" id="ag">'+(H?'挑戰模式再來一次':'新手模式再玩一次')+'</button><a class="btn lk" href="../" style="margin-top:10px">🎮 玩其他小遊戲</a><p class="note" style="margin-top:12px">想學飛、考操作證？歡迎私訊「鋒哥飛行」<br>遊戲為簡化示意，各機場範圍以民航局公告的地圖為準；法規以民航局最新公告為準</p>';
+ ov.classList.add('on');ov.scrollTop=0;card.scrollTop=0;
+ $('nk').oninput=e=>{nick=e.target.value.slice(0,8)};
+ $('sh').onclick=()=>{const q=new URLSearchParams({c:total,m:H?'h':'e'});if(H)q.set('t',sec);if(nick.trim())q.set('n',nick.trim());
+  const url=location.origin+location.pathname+'?'+q.toString();
+  const msg=(nick.trim()?nick.trim()+' ':'我')+'在「機場禁飛圈挑戰」'+mName+'拿到 '+total+' / 500 分'+(H?'（'+sec+' 秒）':'')+'！站在機場圍牆外，你知道能不能飛嗎？敢來挑戰我嗎 👉 '+url;
+  copyOrShare($('sh'),msg,'✅ 戰帖已複製，貼給朋友吧',true)};
+ $('cm').onclick=()=>copyOrShare($('cm'),cmt,'✅ 已複製，到影片留言區貼上',false);
+ if($('hd'))$('hd').onclick=()=>restart('h');
+ $('ag').onclick=()=>restart(mode)}
+function restart(m){ov.classList.remove('on');mode=m;lv=0;total=0;mist=[];playMs=0;$('sc').textContent=0;$('clk').style.display=m==='h'?'inline':'none';$('clk').textContent='⏱ 0.0';intro()}
+function pickMode(){lv=0;drawScene();main.innerHTML='';
+ const banner=CH?'<div class="vs">⚔️ <b>'+CH.n+'</b> 向你下戰帖！<br>他在'+(CH.m==='h'?'挑戰模式':'新手模式')+'拿了 <b>'+CH.s+' 分</b>'+(CH.t?'、'+CH.t+' 秒':'')+'<br>你能贏過他嗎？</div>':'';
+ card.innerHTML='<h2 class="warn">機場禁飛圈挑戰</h2><p>站在機場圍牆外，就能飛嗎？<br>5 關看懂紅黃綠地圖，錯一次扣 25 分。</p>'+banner
+  +'<div class="mode"><button class="btn alt" id="me">🟢 新手模式<small>有提示，錯了告訴你為什麼</small></button>'
+  +'<button class="btn" id="mh">🔥 挑戰模式<small>沒提示＋計時，跟朋友比分數和秒數</small></button></div>';
+ ov.classList.add('on');$('me').onclick=()=>restart('e');$('mh').onclick=()=>restart('h')}
+function intro(){const L=LEVELS[lv];main.innerHTML='';$('lv').textContent=lv+1;drawScene();
+ card.innerHTML='<h2 class="warn">第 '+(lv+1)+' 關｜'+L.title+'</h2><p>'+L.q+'</p><p class="note">點錯一次扣 25 分，錯了會告訴你為什麼。</p><button class="btn alt" id="st">開始 ▶</button>';
+ ov.classList.add('on');$('st').onclick=()=>{ov.classList.remove('on');play()}}
+pickMode();
+</script>
+<script>/* 遊玩計數：只記次數，不記任何個人資料 */
+(function(){var G=location.pathname.split('/').filter(Boolean).pop()==='index.html'?location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]:location.pathname.split('/').filter(Boolean).pop();
+function hit(k){try{if(navigator.webdriver||/^(localhost|127\.|file)/.test(location.hostname)||location.protocol==='file:')return;fetch('https://abacus.jasoncameron.dev/hit/fengge-flight-games/'+G+'-'+k,{keepalive:true,mode:'cors'}).catch(function(){})}catch(e){}}
+function once(k){try{if(sessionStorage.getItem('fc_'+G+k))return;sessionStorage.setItem('fc_'+G+k,1)}catch(e){}hit(k)}
+once('open');
+function wrap(n,f){try{var o=window[n];if(typeof o==='function')window[n]=function(){try{f()}catch(e){}return o.apply(this,arguments)}}catch(e){}}
+var wp=false;function played(){if(!wp){wp=true;once('play')}}
+wrap('showResult',played);if(typeof window.showResult!=='function')wrap('finish',played);
+wrap('final',function(){hit('done')});
+})();
+</script>
+</body>
+</html>
