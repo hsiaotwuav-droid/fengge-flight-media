@@ -154,7 +154,14 @@ body.touch .pview{display:none}
 
 /* 遊戲中的 HUD 不用毛玻璃（省效能） */
 .pcard,.sb,#tips,.ib,.tb{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.pcard,.sb,#tips{background:rgba(255,255,255,.93)}
+.pcard,#tips{background:rgba(255,255,255,.93)}
+/* 計分板半透明（手機橫放時不要擋住畫面）— 2026-12-05 學員回饋 */
+.sb{background:rgba(255,255,255,.38);box-shadow:0 2px 10px rgba(11,26,51,.10)}
+.sb .sbt.red{background:rgba(229,72,77,.62)}.sb .sbt.blue{background:rgba(47,111,222,.62)}
+.sb .sbc b,.sb.prac b{color:#0b1a33;text-shadow:0 0 4px #fff,0 0 8px #fff}
+.sb .sbc span,.sb.prac span{text-shadow:0 0 4px #fff,0 0 6px #fff}
+.sb .sbt{text-shadow:0 1px 3px rgba(11,26,51,.55)}
+.sbmr{opacity:.85}
 body.playing .screen,body.playing .panel{backdrop-filter:none}
 
 a.big{text-decoration:none;color:inherit}
@@ -531,6 +538,11 @@ function makeDroneMesh(team, striker, role) {
   for (const a of [Math.PI / 4, -Math.PI / 4]) { const m = new THREE.Mesh(arm, dark); m.rotation.y = a; g.add(m); }
   const body = new THREE.Mesh(geo('body', () => new THREE.BoxGeometry(0.045, 0.026, 0.06)), dark); body.position.y = 0.012; g.add(body);
   const ledCol = striker ? TEAM[1 - team].color : col;
+  // 環燈（真球在機身外圈有一圈發光環形燈，2026-12-05 鋒哥提供比賽影片）：隊伍色，亮芯＋外圈光暈
+  const ringHi = new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.55);
+  const ringLedMat = new THREE.MeshBasicMaterial({ color: ringHi });
+  const ringLed = new THREE.Mesh(geo('ringled', () => new THREE.TorusGeometry(rr * 0.78, 0.0085, 8, 48)), ringLedMat); ringLed.rotation.x = Math.PI / 2; g.add(ringLed);
+  const ringHalo = new THREE.Mesh(geo('ringhalo', () => new THREE.TorusGeometry(rr * 0.78, 0.026, 8, 48)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); ringHalo.rotation.x = Math.PI / 2; g.add(ringHalo);
   const led = new THREE.Mesh(geo('led', () => new THREE.SphereGeometry(0.012, 10, 8)), new THREE.MeshBasicMaterial({ color: ledCol })); led.position.y = 0.03; g.add(led);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: ledCol, transparent: true, opacity: striker ? 0.95 : 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.scale.set(striker ? 0.16 : 0.1, striker ? 0.16 : 0.1, 1); glow.position.y = 0.03; g.add(glow);
