@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta name="copyright" content="© 2026 蕭睿鋒（鋒哥飛行）保留所有權利">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>電池安全挑戰｜鋒哥飛行</title>
+<meta property="og:title" content="電池安全挑戰｜你的無人機電池用對了嗎？">
+<meta property="og:description" content="5 關小遊戲：放涼再充、充飽就拔、半電存放、鼓包停用。你能拿幾分？">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#04101f;color:#e8f6f8;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#06182a;border-bottom:1px solid rgba(127,243,227,.25);flex:none}
+.brand{font-weight:900;font-size:15px;color:#F2CF7E}
+.home{color:#7FF3E3;text-decoration:none;font-size:20px;margin-right:8px}
+.lvl{font-size:14px;color:#cfe8ee}.lvl b{color:#7FF3E3}
+#stage{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel{flex:none;padding:10px 14px 14px;background:#06182a;border-top:1px solid rgba(127,243,227,.25)}
+h1{font-size:22px;font-weight:900;color:#F2CF7E;text-align:center}
+.q{font-size:16px;font-weight:800;text-align:center;color:#F2CF7E;line-height:1.5}
+.sub{font-size:13px;text-align:center;color:rgba(190,235,255,.75);line-height:1.6}
+.btn{margin-top:8px;width:100%;border:0;border-radius:16px;padding:15px;font-size:18px;font-weight:900;font-family:inherit;background:linear-gradient(180deg,#e5463d,#b8241c);color:#fff;box-shadow:0 6px 20px rgba(229,70,61,.3)}
+.btn:disabled{opacity:.4}
+.btn.alt{background:linear-gradient(180deg,#2EC4B6,#14857b);box-shadow:0 6px 20px rgba(46,196,182,.3)}
+.btn.gold{background:linear-gradient(180deg,#F2CF7E,#c99a2e);color:#04101f;box-shadow:0 6px 20px rgba(242,207,126,.25)}
+.btn.dk{background:#1b3a4e;box-shadow:none;font-size:15px;padding:12px}
+.two{display:flex;gap:10px}.two .btn{flex:1;font-size:16px;padding:14px 6px}
+.tip{margin-top:8px;font-size:12px;color:rgba(190,235,255,.6);text-align:center;line-height:1.5}
+.scene{background:linear-gradient(180deg,#0e2a3d,#0a2032);border:1px solid rgba(127,243,227,.25);border-radius:18px;padding:14px}
+.hud{display:flex;justify-content:space-between;font-size:13px;color:#cfe8ee}
+.hud b{color:#F2CF7E}
+.battery{margin:8px auto;width:170px;height:72px;border-radius:14px;background:#2b3948;border:3px solid #55697c;position:relative;display:flex;align-items:center;justify-content:center;font-size:30px}
+.battery:after{content:"";position:absolute;right:-12px;top:22px;width:9px;height:24px;background:#55697c;border-radius:0 4px 4px 0}
+.therm{height:22px;border-radius:11px;background:linear-gradient(90deg,#2EC4B6 0%,#2EC4B6 35%,#F2CF7E 55%,#ff6b62 100%);position:relative;margin:10px 0 4px}
+.therm i{position:absolute;top:-5px;width:6px;height:32px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff;transition:left .3s linear}
+.lab{text-align:center;font-size:22px;font-weight:900}
+.bar{height:26px;border-radius:13px;background:#12293a;overflow:hidden;border:1px solid rgba(127,243,227,.3)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2EC4B6,#7FF3E3)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.it{border:2px solid rgba(127,243,227,.25);background:#0b2233;border-radius:16px;padding:12px 4px;text-align:center;font-size:34px;color:#fff;font-family:inherit}
+.it small{display:block;font-size:13px;margin-top:4px;color:#cfe8ee;font-weight:700}
+.it.ok{border-color:#2EC4B6;background:rgba(46,196,182,.22)}
+.it.no{border-color:#ff6b62;background:rgba(255,107,98,.22);animation:sh .35s}
+.it.hint{border-color:#F2CF7E;box-shadow:0 0 14px #F2CF7E}
+@keyframes sh{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bc{border:2px solid rgba(127,243,227,.25);background:#0b2233;border-radius:16px;padding:10px 6px;text-align:center}
+.bc .face{font-size:40px;height:48px}
+.bc p{font-size:12.5px;color:#cfe8ee;margin:4px 0 8px;min-height:34px;line-height:1.4}
+.bc .tg{display:flex;gap:6px}.bc .tg button{flex:1;border:0;border-radius:10px;padding:8px 0;font-family:inherit;font-weight:800;font-size:13px;background:#1b3a4e;color:#cfe8ee}
+.bc .tg button.on.use{background:#2EC4B6;color:#04101f}.bc .tg button.on.stop{background:#e5463d;color:#fff}
+.bc.hint{border-color:#F2CF7E;box-shadow:0 0 14px #F2CF7E}
+input[type=range]{width:100%;height:36px;accent-color:#2EC4B6}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{border:2px solid rgba(127,243,227,.25);background:#0b2233;border-radius:14px;padding:12px 2px;text-align:center;font-size:30px;color:#fff;font-family:inherit}
+.opt small{display:block;font-size:12px;margin-top:3px;color:#cfe8ee;font-weight:700}
+.opt.sel{border-color:#F2CF7E;background:rgba(242,207,126,.18)}
+#ov{position:fixed;inset:0;background:rgba(2,8,16,.85);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+#ov.on{display:flex}
+.card{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#0e2a3d,#06182a);border:1px solid rgba(127,243,227,.35);border-radius:22px;padding:20px 16px;text-align:center}
+.card h2{font-size:26px;font-weight:900;margin-bottom:2px}
+.card .big{font-size:50px;font-weight:900;color:#F2CF7E;line-height:1.15}
+.card p{font-size:14px;line-height:1.65;color:#d6eef3;margin:6px 0}
+.g{color:#7FF3E3}.r{color:#ff6b62}.y{color:#F2CF7E}
+.rev{text-align:left;font-size:13px;background:#0a2032;border-radius:12px;padding:8px 10px;margin:8px 0;line-height:1.6}
+.foot{font-size:11px;color:rgba(190,235,255,.5);margin-top:10px;line-height:1.5}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0}
+#flash.r{background:rgba(255,60,50,.35);animation:fl .5s}#flash.g{background:rgba(46,196,182,.3);animation:fl .5s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+input.nick{width:100%;padding:11px;border-radius:12px;border:1px solid rgba(127,243,227,.4);background:#0a2032;color:#fff;font-size:15px;font-family:inherit;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div id="app">
+ <header><div style="display:flex;align-items:center"><a class="home" href="../" title="回遊戲入口">🏠</a><span class="brand">鋒哥飛行｜電池安全挑戰</span></div><div class="lvl" id="lvl"></div></header>
+ <div id="stage"></div>
+ <div class="panel" id="panel"></div>
+</div>
+<div id="ov"><div class="card" id="card"></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function vib(){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function flash(c){var f=$('flash');f.className='';void f.offsetWidth;f.className=c}
+var NAMES=['剛降落別急著充','充電放哪裡','充飽就拔','久放要半電','電池能不能用'];
+var S={mode:'e',lv:0,pts:[],wrong:[],hints:0,hl:0,t0:0,timer:null,anim:null,done:false};
+var Q=location.search.match(/[?&]c=(\d+)&t=(\d+)&m=([eh])&n=([^&]*)/);
+var CH=null;if(Q){var nn='';try{nn=decodeURIComponent(Q[4])}catch(e){}CH={c:+Q[1],t:+Q[2],m:Q[3],n:nn.slice(0,8)}}
+function clearT(){clearInterval(S.timer);clearInterval(S.anim);S.timer=S.anim=null}
+function setLvl(){$('lvl').innerHTML='第 <b>'+(S.lv+1)+'</b>/5 關　'+(S.mode=='h'?'⏱ <b id="tm">'+Math.floor((Date.now()-S.t0)/1000)+'</b>s':'')}
+function tick(){var e=$('tm');if(e)e.textContent=Math.floor((Date.now()-S.t0)/1000)}
+
+/* 開場 */
+function intro(){
+ clearT();$('lvl').textContent='';
+ var ch=CH?'<div class="scene" style="border-color:#F2CF7E"><p class="q">⚔️ '+(CH.n?esc(CH.n):'朋友')+' 向你下戰帖！</p><p class="sub">對方 '+CH.c+' 分'+(CH.m=='h'?'・'+CH.t+' 秒（挑戰模式）':'（新手模式）')+'，你能超過嗎？</p></div>':'';
+ $('stage').innerHTML='<h1>🔋 電池安全挑戰</h1><p class="sub">無人機電池用錯，輕則壞掉，重則鼓包。<br>5 關，每關 100 分，看你用對幾個。</p>'+ch+
+ '<div class="scene"><p class="q">選模式</p><p class="sub">🟢 新手模式：有提示（每關最多 2 次，每次 −10 分）<br>🔥 挑戰模式：沒有提示，全程計時，同分比秒數</p></div><p class="foot" style="text-align:center">遊戲為簡化情境；各機型電池的充電、存放以原廠說明書為準。</p>';
+ $('panel').innerHTML='<div class="two"><button class="btn alt" id="m1">🟢 新手模式</button><button class="btn gold" id="m2">🔥 挑戰模式</button></div>';
+ $('m1').onclick=function(){start('e')};$('m2').onclick=function(){start('h')};
+}
+function start(m){S={mode:m,lv:0,pts:[],wrong:[],hints:0,hl:0,t0:Date.now(),timer:null,anim:null,done:false};
+ if(m=='h')S.timer=setInterval(tick,500);
+ L[0]()}
+function head(){S.hl=0;setLvl()}
+function hintBtn(fn){ if(S.mode!='e')return '';return '<button class="btn dk" id="hb">💡 提示（−10 分，這關還剩 <span id="hl">2</span> 次）</button>'}
+function bindHint(fn){var b=$('hb');if(!b)return;b.onclick=function(){if(S.hl>=2)return;S.hl++;S.hints++;S.cut=(S.cut||0)+10;$('hl').textContent=2-S.hl;if(S.hl>=2)b.disabled=true;fn()}}
+function finish(base,title,why,right){
+ clearT();var cut=S.cut||0;S.cut=0;var p=Math.max(0,base-cut);S.pts[S.lv]=p;
+ var cls=p>=90?'g':p>=50?'y':'r';
+ $('card').innerHTML='<h2 class="'+cls+'">'+title+'</h2><div class="big">'+p+'</div><p>'+(cut?'（提示扣 '+cut+' 分）':'')+'</p><p>'+why+'</p><p class="sub">'+right+'</p>'+
+ '<button class="btn alt" id="nx">'+(S.lv<4?'下一關 ▶':'看總成績 ▶')+'</button><button class="btn dk" id="rt">這關重來一次</button>';
+ $('ov').className='on';
+ $('nx').onclick=function(){$('ov').className='';S.lv++;if(S.lv>=5)end();else L[S.lv]()};
+ $('rt').onclick=function(){$('ov').className='';S.wrong=S.wrong.filter(function(w){return w.lv!=S.lv});S.pts[S.lv]=0;L[S.lv]()};
+ if(p<50){flash('r');vib()}else flash('g');
+}
+function miss(t){S.wrong.push({lv:S.lv,t:t})}
+
+var L=[];
+/* 第1關：剛降落，等降溫 */
+L[0]=function(){clearT();head();
+ var temp=58,gone=false;
+ $('stage').innerHTML='<p class="q">剛飛完，電池摸起來很燙。<br>什麼時候開始充電？</p><div class="scene"><div class="battery" id="bt">🔋</div><div class="lab" id="tl"></div><div class="therm"><i id="tp"></i></div><div class="hud"><span>🥵 很燙</span><span>🙂 接近室溫</span></div></div><p class="sub" id="hn">看溫度，自己決定按下的時機。</p>';
+ $('panel').innerHTML='<button class="btn" id="go">⚡ 開始充電</button>'+hintBtn();
+ function paint(){var lab=temp>45?'🥵 燙手':temp>33?'😐 還有點溫':'🙂 不燙了';
+  $('tl').innerHTML=lab+(S.mode=='e'?' <small style="font-size:15px;color:#cfe8ee">'+Math.round(temp)+'℃</small>':'');
+  $('tp').style.left=Math.max(0,Math.min(97,(temp-26)/(58-26)*100))+'%'}
+ paint();
+ S.anim=setInterval(function(){if(temp>26){temp-=1;paint()}},500);
+ $('go').onclick=function(){if(gone)return;gone=true;clearT();
+  if(temp>45){miss('第1關：電池還很燙就充電');finish(0,'太燙了！','剛飛完的電池很燙。原廠說明書提醒：飛行結束後不要立刻充電，要等降到室溫再充，否則容易傷電池、有鼓包風險。','<span class="r">下次摸起來不燙再充。</span>')}
+  else if(temp>33){miss('第1關：電池還有點溫就充電');finish(60,'好險','還有一點溫度。再等一下，等降到接近室溫會更保險。','口訣：<span class="g">放涼再充</span>')}
+  else finish(100,'完美','等到接近室溫才充電，電池比較不容易受傷。','口訣：<span class="g">放涼再充</span>')};
+ bindHint(function(){$('hn').innerHTML='💡 等到溫度計掉到最左邊（接近室溫）再按。'});
+};
+/* 第2關：找危險物 */
+L[1]=function(){clearT();head();
+ var D=[['🧻','衛生紙',1],['📘','說明書',0],['📦','紙箱',1],['🪑','椅子',0],['🛏️','棉被',1],['🧰','空工具箱',0],['🥤','水杯',1]];
+ var found=0,bad=0,over=false;
+ $('stage').innerHTML='<p class="q">你要在桌邊充電。<br>點出充電器旁邊<span class="r">不該放</span>的東西（共 4 個）</p><div class="hud"><span>已找到 <b id="fd">0</b>/4</span><span>點錯 <b id="bd">0</b></span></div><div class="items" id="it"></div><p class="sub" id="hn">充電時電池和充電器要放在水泥地或桌面等平坦處，周圍不能有易燃物，也不要碰到水。</p>';
+ var box=$('it');D.forEach(function(d,i){var b=document.createElement('button');b.className='it';b.id='i'+i;b.innerHTML=d[0]+'<small>'+d[1]+'</small>';
+  b.onclick=function(){if(over||b.dataset.d)return;b.dataset.d=1;
+   if(d[2]){b.className='it ok';found++;$('fd').textContent=found;flash('g');if(found==4)done()}
+   else{b.className='it no';bad++;S.cut=(S.cut||0)+10;$('bd').textContent=bad;miss('第2關：點錯「'+d[1]+'」（它其實不危險）');flash('r');vib()}};
+  box.appendChild(b)});
+ function done(){over=true;finishNow()}
+ function finishNow(){var base=Math.min(100,found*25);var cut=S.cut||0;S.cut=0;
+  // 點錯每次 -10 併入基礎分
+  var s=Math.max(0,base-bad*10);S.cut=Math.max(0,cut-bad*10);
+  finish(s,found==4?(bad?'找到了，但點錯':'全部找到！'):'還有漏掉','衛生紙、紙箱、棉被都會助燃；水杯打翻碰到電池也很危險。原廠說明書：充電時周圍不可有易燃物，也不要讓電池碰到液體。','口訣：<span class="g">充電不靠易燃物</span>'+(bad?'　（點錯 '+bad+' 次，每次 −10）':''))}
+ $('panel').innerHTML='<button class="btn dk" id="gu">我不知道了，看答案</button>'+hintBtn();
+ $('gu').onclick=function(){if(over)return;over=true;D.forEach(function(d,i){var b=$('i'+i);if(d[2]&&!b.dataset.d)b.className='it hint'});finishNow()};
+ bindHint(function(){for(var i=0;i<D.length;i++){var b=$('i'+i);if(D[i][2]&&!b.dataset.d){b.classList.add('hint');break}}});
+};
+/* 第3關：充飽就拔 */
+L[2]=function(){clearT();head();
+ var pct=0,full=false,fullAt=0,pulled=false;
+ $('stage').innerHTML='<p class="q">電池正在充電。<br>你什麼時候把它拔掉？</p><div class="scene"><div class="battery" id="bt">🔌</div><div class="bar"><i id="pb"></i></div><div class="lab" id="pl">0%</div></div><p class="sub" id="hn">電池側邊的小燈一格一格亮起，全亮代表充飽。</p>';
+ $('panel').innerHTML='<button class="btn" id="pull">🔌 拔掉電池和插頭</button>'+hintBtn();
+ S.anim=setInterval(function(){if(!full){pct+=2;if(pct>=100){pct=100;full=true;fullAt=Date.now();$('bt').textContent='✅';$('hn').innerHTML='<span class="g">充飽了，充電器已自動停止。</span>'}
+   $('pb').style.width=pct+'%';$('pl').textContent=pct+'%'}
+  else if(Date.now()-fullAt>5000&&!pulled){pulled=true;clearT();miss('第3關：充飽後一直插著');finish(70,'有點久','充飽會自動停止，但說明書建議充飽後拔除連線，不要一直插著。','口訣：<span class="g">充飽就拔</span>')}},100);
+ $('pull').onclick=function(){if(pulled)return;pulled=true;clearT();
+  if(!full){miss('第3關：沒充滿就拔');finish(60,'拔太早','還沒充飽就拔，這次飛行時間會比較短。不危險，但沒有達到你要的電量。','口訣：<span class="g">充飽就拔</span>')}
+  else finish(100,'剛剛好','充飽就拔，不一直插著。','口訣：<span class="g">充飽就拔</span>')};
+ bindHint(function(){$('hn').innerHTML='💡 等小燈全亮、顯示 100% 再拔。'});
+};
+/* 第4關：久放存放 */
+L[3]=function(){clearT();head();
+ var lv=100,loc='';
+ $('stage').innerHTML='<p class="q">接下來 2 週都不會飛。<br>電池要放到幾 %？放哪裡？</p><div class="scene"><div class="lab" id="sv">100%</div><input type="range" id="sl" min="0" max="100" value="100"></div><p class="sub">放在哪裡：</p><div class="opts" id="op"></div><p class="sub" id="hn"></p>';
+ var P=[['🚗','悶熱車上'],['🗄️','陰涼收納盒'],['☀️','窗邊曬得到']];
+ P.forEach(function(p,i){var b=document.createElement('button');b.className='opt';b.innerHTML=p[0]+'<small>'+p[1]+'</small>';b.onclick=function(){loc=p[1];[].forEach.call($('op').children,function(c){c.classList.remove('sel')});b.classList.add('sel');$('ok').disabled=false};$('op').appendChild(b)});
+ $('sl').oninput=function(){lv=+this.value;$('sv').textContent=lv+'%'};
+ $('panel').innerHTML='<button class="btn alt" id="ok" disabled>確定存放</button>'+hintBtn();
+ $('ok').onclick=function(){
+  var a=(lv>=40&&lv<=65)?50:(lv==0||lv==100)?0:25,b=(loc=='陰涼收納盒')?50:0;
+  if(a<50)miss('第4關：存放電量 '+lv+'%（建議約 40～65%）');if(b<50)miss('第4關：存放在「'+loc+'」');
+  var why='久放（超過約 10 天）建議放電到約 40～65%，不要滿電、也不要放到沒電，否則會傷電芯；存放處要陰涼乾燥，不要放在高溫車內或太陽直射處（原廠建議約 22～28℃，不可超過 60℃）。';
+  finish(a+b,a+b==100?'存放正確':a+b>=50?'有一半對':'要重學',why,'你的選擇：'+lv+'%、'+esc(loc)+'　口訣：<span class="g">半電、陰涼</span>')};
+ bindHint(function(){$('hn').innerHTML='💡 不要滿電、也不要空電，大約一半；地點要陰涼。'});
+};
+/* 第5關：電池能不能用 */
+L[4]=function(){clearT();head();
+ var B=[['🔋','外殼明顯鼓起來',0],['🔋','外觀正常、剛充飽',1],['🔋','剛才從機身掉到地上',0],['🔋','外殼破損、有裂縫',0],['🔋','外觀正常、放涼了',1]];
+ var pick=[null,null,null,null,null];
+ $('stage').innerHTML='<p class="q">5 顆電池，哪些能繼續用？<br>每顆選「繼續用」或「停用」</p><div class="cards" id="cs"></div>';
+ B.forEach(function(b,i){var d=document.createElement('div');d.className='bc';d.id='c'+i;d.innerHTML='<div class="face">'+b[0]+'</div><p>'+b[1]+'</p><div class="tg"><button class="use" data-v="1">繼續用</button><button class="stop" data-v="0">停用</button></div>';
+  [].forEach.call(d.querySelectorAll('button'),function(bt){bt.onclick=function(){pick[i]=+bt.dataset.v;[].forEach.call(d.querySelectorAll('button'),function(x){x.classList.remove('on')});bt.classList.add('on');$('ok').disabled=pick.some(function(x){return x===null})}});
+  $('cs').appendChild(d)});
+ $('panel').innerHTML='<button class="btn alt" id="ok" disabled>確定</button>'+hintBtn();
+ $('ok').onclick=function(){var s=0,ex=[];B.forEach(function(b,i){if(pick[i]===b[2])s+=20;else miss('第5關：「'+b[1]+'」應該'+(b[2]?'繼續用':'停用'))});
+  finish(s,s==100?'全對！':s>=60?'還可以':'小心','鼓起來、破損、摔過或撞過的電池，都不要再用，也不要硬充；原廠說明書寫明嚴禁使用膨脹、漏液、破損的電池，請聯絡原廠或代理商處理。外觀正常的可以繼續用。','口訣：<span class="g">鼓包停用</span>')};
+ bindHint(function(){for(var i=0;i<B.length;i++){if(!B[i][2]&&pick[i]!==0){$('c'+i).classList.add('hint');break}}});
+};
+
+/* 結算 */
+function end(){clearT();var tot=S.pts.reduce(function(a,b){return a+(b||0)},0),sec=Math.floor((Date.now()-S.t0)/1000);S.tot=tot;S.sec=sec;
+ var ti=tot>=450?'電池達人':tot>=350?'安全飛手':tot>=250?'還要小心':'先重看影片';
+ var cmp='';if(CH){var win=tot>CH.c||(tot==CH.c&&S.mode=='h'&&CH.m=='h'&&sec<CH.t);cmp='<div class="rev" style="text-align:center">你 <b>'+tot+'</b> 分 vs '+(CH.n?esc(CH.n):'朋友')+' <b>'+CH.c+'</b> 分　'+(tot==CH.c?'🤝 平手':win?'🏆 你贏了':'💪 差 '+(CH.c-tot)+' 分')+'</div>'}
+ var wr=S.wrong.length?'<div class="rev"><b class="y">錯題回顧</b><br>'+S.wrong.map(function(w){return '・'+esc(w.t)}).join('<br>')+'</div>':'<div class="rev g" style="text-align:center">沒有錯題，太強了！</div>';
+ $('card').innerHTML='<h2 class="y">'+ti+'</h2><div class="big">'+tot+'<small style="font-size:20px"> / 500</small></div><p>'+(S.mode=='h'?'挑戰模式・'+sec+' 秒':'新手模式・用了 '+S.hints+' 次提示')+'</p>'+cmp+
+ '<p class="g"><b>放涼再充、充飽就拔、半電存放、鼓包停用</b></p>'+wr+
+ '<input class="nick" id="nk" maxlength="8" placeholder="你的暱稱（最多 8 字，選填）"><button class="btn gold" id="sh">⚔️ 下戰帖給朋友</button><button class="btn alt" id="cm">💬 複製成績，去影片留言</button>'+
+ (S.mode=='e'?'<button class="btn dk" id="ch">🔥 敢不敢開挑戰模式？</button>':'')+'<button class="btn dk" id="ag">再玩一次</button>'+
+ '<p class="foot">想學飛、考操作證？歡迎私訊「鋒哥飛行」<br>各機型電池的充電與存放以原廠說明書為準；法規以民航局最新公告為準。</p>';
+ $('ov').className='on';flash(tot>=350?'g':'r');
+ $('sh').onclick=function(){var n=$('nk').value.slice(0,8);var u=location.origin+location.pathname+'?c='+tot+'&t='+sec+'&m='+S.mode+'&n='+encodeURIComponent(n);var t='我在「電池安全挑戰」拿了 '+tot+' 分'+(S.mode=='h'?'・'+sec+' 秒':'')+'，你敢來挑戰嗎？';
+  if(navigator.share){navigator.share({title:'電池安全挑戰',text:t,url:u}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(t+' '+u).then(function(){$('sh').textContent='已複製，貼給朋友！'},function(){prompt('複製這段話：',t+' '+u)})}else prompt('複製這段話：',t+' '+u)};
+ $('cm').onclick=function(){var w=S.wrong.length?S.wrong[0].t.split('：')[0]:'';var t='#電池安全挑戰 '+(S.mode=='h'?'挑戰模式':'新手模式')+' '+tot+' 分'+(S.mode=='h'?'・'+sec+' 秒':'')+(w?'，我錯在'+w:'，全對');
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){$('cm').textContent='已複製，去留言吧'},function(){prompt('複製留言：',t)})}else prompt('複製留言：',t)};
+ if($('ch'))$('ch').onclick=function(){$('ov').className='';start('h')};
+ $('ag').onclick=function(){$('ov').className='';intro()};
+}
+window.__S=S;window.__L=L;
+intro();
+})();
+</script>
+</body>
+</html>
