@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>一人空拍現場生存模擬器</title>
+<meta name="description" content="客戶在催、路人在問、風越來越大。撐過 5 關，把畫面拍到，也把飛機帶回家。">
+<meta property="og:title" content="一人空拍現場生存模擬器｜鋒哥飛行小遊戲">
+<meta property="og:description" content="客戶一直喊「再高一點」，你撐得住嗎？5 關，手機就能玩。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:dark;--navy:#0b1b2e;--navy2:#12304a;--teal:#2EC4B6;--teal2:#7FF3E3;--gold:#F2CF7E;--red:#ff6b62;--ink:#f3f8fb}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#071320;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;max-width:480px;margin:auto;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+button,a.btn{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;text-decoration:none;display:block;text-align:center}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#hud{position:absolute;z-index:2;inset:0 0 auto;padding:8px 10px 10px;background:linear-gradient(#0b1b2ef2,#0b1b2ed9);border-bottom:2px solid #2ec4b680}
+.row{display:flex;align-items:center;gap:8px}
+.row .ico{display:grid;place-items:center;width:44px;height:44px;line-height:1;border-radius:12px;background:#1b3b57;font-size:19px;flex:none;padding:0}
+#lv{flex:1;font-weight:800;font-size:17px;line-height:1.2;white-space:nowrap}
+#clock{font-variant-numeric:tabular-nums;font-weight:800;color:var(--gold);font-size:17px}
+.meter{flex:1;font-size:13px;font-weight:700}
+.meter i{display:block;height:9px;border-radius:9px;background:#24435d;overflow:hidden;margin-top:2px}
+.meter b{display:block;height:100%;border-radius:9px;transition:width .15s}
+#sat{background:var(--gold)}#safe{background:var(--teal)}
+#talk{position:absolute;left:0;right:0;bottom:150px;height:56px;padding:6px 14px;background:#0b1b2e;border-top:2px solid #2ec4b680;display:flex;align-items:center;gap:10px}
+#who{flex:none;font-size:13px;font-weight:800;background:var(--gold);color:#1c1606;border-radius:8px;padding:3px 9px}
+#line{font-size:17px;font-weight:700;line-height:1.25}
+#talk.pop #line{animation:pop .25s}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.05)}}
+#act{position:absolute;right:18px;bottom:30px;width:128px;height:92px;border-radius:24px;background:var(--gold);color:#1c1606;font-size:20px;line-height:1.2;box-shadow:0 5px 0 #a3823a}
+#act:active{transform:translateY(4px);box-shadow:0 1px 0 #a3823a}
+#toast{position:absolute;left:10px;right:10px;top:108px;text-align:center;font-weight:800;font-size:16px;pointer-events:none}
+#toast span{display:inline-block;padding:5px 13px;border-radius:10px;background:#0b1b2eee;border:2px solid var(--teal)}
+#toast.bad span{border-color:var(--red);color:#ffd9d6}#toast.good span{border-color:var(--teal2);color:var(--teal2)}
+#edge{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 7px var(--red);opacity:0}
+#edge.on{animation:ed .5s}@keyframes ed{0%,60%{opacity:1}}
+.card{position:absolute;inset:102px 0 0;overflow-y:auto;touch-action:pan-y;background:#0b1b2ee0;padding:20px 18px;display:flex}
+.card>div{margin:auto;width:100%;max-width:400px}
+.card.low{background:#0b1b2e99;top:102px}
+.box{background:#0f2740;border-radius:20px;padding:20px;border:2px solid #2ec4b666}
+h1{font-size:40px;line-height:1.12;font-weight:900;text-shadow:0 2px 0 #071320}
+h2{font-size:27px;line-height:1.2;font-weight:900}
+.score{font-size:58px;font-weight:900;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+p{margin-top:9px}.sm{font-size:14px;color:#bcd0de}
+.b1,.b2,.b3{width:100%;min-height:54px;border-radius:15px;margin-top:11px;padding:10px 12px;font-size:18px}
+.b1{background:var(--teal);color:#04211e}.b2{background:var(--gold);color:#1c1606}.b3{background:#1f425f}
+button[disabled]{opacity:.5}
+ul{padding-left:1.2em;margin-top:8px}li{margin-top:5px}
+input{width:100%;height:48px;border-radius:12px;border:2px solid #3a6383;background:#0b1b2e;color:inherit;font:inherit;padding:0 12px;margin-top:11px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div class="row"><a class="ico btn" id="home" href="../" aria-label="回遊戲入口">🏠</a><div id="lv">一人空拍現場</div><div id="clock"></div><button class="ico" id="mute" aria-label="開關音效">🔊</button></div>
+    <div class="row" style="margin-top:4px"><div class="meter">客戶滿意度<i><b id="sat"></b></i></div><div class="meter">安全值<i><b id="safe"></b></i></div></div>
+  </div>
+  <div id="toast"></div>
+  <div id="talk"><span id="who">客戶</span><span id="line"></span></div>
+  <button id="act" hidden></button>
+  <div id="edge"></div>
+  <div class="card" id="card"><div></div></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),W=390;
+let H=780,G=570,PM=2.6,S=1,bgc=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),Y=m=>G-14-m*PM,ALT=y=>(G-14-y)/PM;
+const LIVE='https://hsiaotwuav-droid.github.io/fengge-flight-media/games/shoot/',live=location.hostname.endsWith('github.io');
+
+/* ---------- 關卡資料 ---------- */
+const L=[
+{n:'再高一點',th:0,t:17,brief:'客戶覺得永遠不夠高。',task:'把飛機飛進拍攝框，停住就會自動拍。紅線是高度上限，別被客戶喊上去。',
+ ok:'客戶喊再高，你換角度拍，畫面一樣漂亮。',why:'離地或離水面 120 公尺（400 呎）是一般飛行的高度上限。要飛更高，得由政府機關、學校或法人事先申請核准，個人不能申請。'},
+{n:'這台多少錢',th:1,t:18,brief:'路人看到飛機，一定會走過來聊天。',task:'有人靠近時，先放開搖桿讓飛機懸停，再按「請退後」。',
+ ok:'先停好飛機，再開口請人退後，順序對了。',why:'一邊飛一邊聊天最容易出事。先懸停，飛機穩了再處理人。'},
+{n:'起風了',th:2,t:16,brief:'地面沒什麼風，上面不是這樣。',task:'飛越高，風越大。被吹偏就降低高度，換低的拍攝框。',
+ ok:'降低高度，畫面穩住了，飛機也回得來。',why:'高處的風通常比地面大。硬撐在高處，飛機可能頂不住風，越飄越遠。'},
+{n:'人走進來了',th:3,t:17,brief:'拍到一半，一群人走到飛機下面。',task:'人群上方的紅色區域不要待。繞到旁邊的拍攝框拍。',
+ ok:'你繞開人群，從旁邊也拍得到熱鬧。',why:'人群聚集或室外集會遊行的上空是限制區域。要飛，得由政府機關、學校或法人事先申請核准，由持有高級第三組（G3）的人操作。實務上能繞開，就盡量不要從人群上空飛。'},
+{n:'最後一顆就好',th:4,t:40,brief:'電量不多了，客戶說再拍一顆就好。',task:'拍到第一顆就夠交差。留意電量，回到左邊的 H 停機坪降落。回程是逆風。',
+ ok:'你說不拍就不拍，飛機平安回家。',why:'「最後一顆」通常不只一顆。回程可能逆風，耗電比去程多，要提早回頭。'}];
+const TH=[['#3f9fd6','#bfe6f2','#5c9c8c','#3f7f6d','#6fae5e'],['#58b0e0','#d6f0f3','#78b48e','#4f9468','#7cbd62'],['#5b9fc4','#cfe3ea','#6f9fb0','#4c8294','#d9c48c'],['#4aa6dc','#e2f3ee','#8fb3b8','#64929c','#c3b59a'],['#5aaedb','#f6ecc9','#93b07a','#6b9458','#a9c25a']];
+
+/* ---------- 狀態 ---------- */
+let mode='e',lv=0,run=false,d,st,scores=[],errs=[],total=0,muted=false,joy={x:0,y:0,on:false},keys={},T=0,foe=null,fx=[],quiz=false;
+function reset(i){lv=i;const l=L[i];
+ st={t:0,safe:100,shot:0,need:1,stage:0,hold:0,frames:[],line:'',walk:[],crowd:null,bat:100,wind:0,taken:0,over:false,crash:0,flags:{},msg:0,handled:0,refuse:false,land:0};
+ d={x:195,y:Y(i==4?55:30),vx:0,vy:0,tilt:0,gone:false};joy={x:0,y:0,on:false};fx=[];quiz=false;
+ st.need=[4,3,4,4,1][i];if(i==4){d.x=120;st.bat=36}
+ bgc=null;$('act').hidden=!(i==1||i==4);$('act').innerHTML=i==1?'請退後！':'不拍了<br>返航';
+ $('lv').textContent=`第 ${i+1} 關　${l.n}`;say('客戶',['開始拍吧！','今天人好多喔！','天氣這麼好，飛高點！','這角度可以！','今天拍很順耶！'][i]);
+ frames();hud();toast('')}
+const F=(x,m,k='c',lab='')=>({x,m,k,lab});
+function frames(){const s=st.stage,f=[];
+ if(lv==0){if(s==0)f.push(F(195,60));if(s==1)f.push(F(110,95));if(s==2)f.push(F(230,134),F(310,104,'s','換個角度'));if(s==3)f.push(F(150,135),F(90,55,'s','低角度'))}
+ if(lv==1)f.push(F([210,290,180][s%3],[50,68,40][s%3]));
+ if(lv==2){f.push(F(190,s==0?80:105));if(s>0)f.push(F(s==1?230:170,28,'s','低一點拍'))}
+ if(lv==3){if(!st.crowd)f.push(F(200,48));else if(st.crowd.x<275){f.push(F(st.crowd.to,48));f.push(F([62,62,100,60][s],[48,48,28,72][s],'s','從旁邊拍'))}}
+ if(lv==4&&!st.refuse)f.push(F([230,318,340,300,345][s%5],[60,70,88,100,60][s%5]));
+ st.frames=f}
+
+/* ---------- 介面 ---------- */
+let ac;function snd(f,t=.12,type='sine',v=.12){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.value=f;q.gain.setValueAtTime(v,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(q).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}}
+function say(w,l){$('who').textContent=w;$('line').textContent=l;$('who').style.background=w=='路人'?'#7FF3E3':w=='你'?'#fff':'';const k=$('talk');k.classList.remove('pop');void k.offsetWidth;k.classList.add('pop')}
+let tt;function toast(m,c='',ms=1800){clearTimeout(tt);const e=$('toast');e.className=c;e.innerHTML=m?`<span>${m}</span>`:'';if(m)tt=setTimeout(()=>e.innerHTML='',ms)}
+function warn(key,m,hit){if(hit)st.safe-=hit;if(st.flags[key]&&T-st.flags[key]<1.3)return;st.flags[key]=T;toast(m,'bad');$('edge').classList.remove('on');void $('edge').offsetWidth;$('edge').classList.add('on');snd(170,.25,'square',.08);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+ if(!errs.some(e=>e.l==lv&&e.m==m))errs.push({l:lv,k:key,m})}
+function hud(){$('sat').style.width=clamp(st.shot/st.need*100,4,100)+'%';$('safe').style.width=clamp(st.safe,0,100)+'%';$('safe').style.background=st.safe<45?'var(--red)':'';
+ $('clock').textContent=mode=='h'?(total+st.t).toFixed(1)+' 秒':''}
+function card(h,low){const c=$('card');c.hidden=false;c.className='card'+(low?' low':'');c.scrollTop=0;c.firstElementChild.innerHTML=h}
+const on=(id,f)=>$(id).addEventListener('click',f);
+
+function intro(){run=false;reset(0);$('act').hidden=true;$('lv').textContent='一人空拍現場';say('客戶','老師，可以再高一點嗎？');
+ card(`${foe?`<div class="box" style="margin-bottom:14px;border-color:var(--gold)"><b>⚔️ ${esc(foe.n)} 向你下戰帖！</b><br>${foe.m=='h'?'挑戰':'新手'}模式 ${foe.c} 分${foe.m=='h'?`・${foe.t} 秒`:''}</div>`:''}
+ <h1>一人空拍現場<br>生存模擬器</h1><p style="font-size:18px;font-weight:700">一個人飛，全世界都有意見。</p>
+ <p>客戶在催、路人在問、風越來越大。撐過 5 關，把畫面拍到，也把飛機帶回家。</p>
+ <button class="b1" id="me">🟢 新手模式（有提示）</button><button class="b2" id="mh">🔥 挑戰模式（沒提示、計時）</button>
+ <p class="sm">左下搖桿控制飛機，放開就懸停。電腦可用方向鍵和空白鍵。</p>`);
+ on('me',()=>begin('e'));on('mh',()=>begin('h'))}
+function begin(m){mode=m;scores=[];errs=[];total=0;snd(520);brief(0)}
+function brief(i){reset(i);errs=errs.filter(e=>e.l!=i);const l=L[i];
+ card(`<div class="box"><p class="sm" style="margin:0">第 ${i+1} 關，共 5 關</p><h2>${l.n}</h2><p style="font-weight:700">${l.brief}</p>${mode=='e'?`<p>${l.task}</p>`:'<p>挑戰模式：沒有提示，自己判斷。</p>'}<button class="b1" id="go">起飛</button></div>`,1);
+ on('go',()=>{$('card').hidden=true;run=true;snd(660)})}
+function finish(fail){if(st.over)return;st.over=true;run=false;$('act').hidden=true;
+ const l=L[lv],safe=Math.round(clamp(st.safe,0,100)),sat=clamp(st.shot/st.need,0,1),sc=fail?Math.round(safe*.4):Math.round(safe*.7+sat*30);
+ scores[lv]={sc,safe,sat,t:st.t};total=scores.reduce((a,b)=>a+b.t,0);
+ const viol=safe<45,ti=fail||(viol&&![0,3].includes(lv))?'出事了':viol?'違規':sc>=90?'完美':'好險';snd(sc>=90?880:300,.3);
+ let why=sc>=90?l.ok:st.end||(safe<90?'飛機有遇到危險，再穩一點。':'安全顧到了，但畫面沒拍完。');
+ setTimeout(()=>{card(`<div class="box"><h2 style="color:${viol||fail?'var(--red)':sc>=90?'var(--teal2)':'var(--gold)'}">${ti}</h2><div class="score">${sc}<span style="font-size:22px"> 分</span></div><p style="font-weight:700">${why}</p><p>${l.why}</p>${fail&&st.broke?'<p style="color:var(--gold);font-weight:700">飛機摔壞、失蹤或撞到東西，二十四小時內要通報民航局。</p>':''}
+ <button class="b1" id="nx">${lv<4?'下一關':'看總成績'}</button><button class="b3" id="re">這關重來一次</button></div>`,1);
+ on('nx',()=>lv<4?brief(lv+1):summary());on('re',()=>{scores.length=lv;total=scores.reduce((a,b)=>a+b.t,0);brief(lv)})},fail?900:450)}
+function ask(){run=false;quiz=true;snd(200,.4,'square',.08);say('你','糟糕，回不去了……');
+ const o=[['硬飛回停機坪',0],['找最近、沒有人的空地先降落',1],['先拉高，看清楚再說',0]];
+ card(`<div class="box"><h2>緊急處置</h2><p>電量剩 ${Math.max(1,Math.round(st.bat))}%，飛不回停機坪了。<b>你會怎麼做？</b></p>${o.map((x,i)=>`<button class="b3" id="q${i}">${x[0]}</button>`).join('')}</div>`,1);
+ o.forEach((x,i)=>on('q'+i,()=>{$('card').hidden=true;run=true;quiz=false;$('act').hidden=true;
+  if(x[1]){st.land=1;st.safe=Math.min(st.safe,60);st.end='太晚回頭了，但你最後選對：先找沒人的空地降落，保住飛機，也沒傷到人。';toast('選對了，就近降落','good')}
+  else{st.fall=1;st.end=i==0?'硬撐回家，半路就沒電了。':'拉高更耗電，飛機直接沒電。'}}))}
+function summary(){const sum=scores.reduce((a,b)=>a+b.sc,0),sec=total.toFixed(1),bad=scores.some(s=>s.safe<=0);
+ const ti=bad?'客戶滿意，飛機沒了':sum>=460?'現場鎮得住的飛手':sum>=380?'客戶催不動的人':sum>=280?'差點被客戶帶走':'客戶叫你跳你就跳';
+ let vs='';if(foe){const w=sum!=foe.c?sum-foe.c:(foe.m=='h'&&mode=='h'?foe.t-total:0);vs=`<p style="font-weight:800;color:var(--gold)">⚔️ 你 ${sum} 分，${esc(foe.n)} ${foe.c} 分：${w>0?'你贏了！':w<0?'你輸了，再來一次？':'平手！'}${sum==foe.c&&w?`（差 ${Math.abs(w).toFixed(1)} 秒）`:sum!=foe.c?`（差 ${Math.abs(sum-foe.c)} 分）`:''}</p>`}
+ $('lv').textContent='總成績';
+ card(`<div class="box"><h2>${ti}</h2><div class="score">${sum}<span style="font-size:22px"> / 500</span></div>${mode=='h'?`<p style="margin:0">共 ${sec} 秒</p>`:''}${vs}
+ <p style="font-size:20px;font-weight:900;color:var(--teal2)">客戶可以催，安全不能退。</p>
+ ${errs.length?`<p style="font-weight:800">這次踩到的坑</p><ul>${errs.map(e=>`<li>第 ${e.l+1} 關〈${L[e.l].n}〉${e.m}</li>`).join('')}</ul>`:'<p>五關零失誤，你可以去接案了。</p>'}
+ ${mode=='e'?'<button class="b2" id="hd">🔥 敢不敢開挑戰模式？</button>':''}
+ <input id="nick" maxlength="8" placeholder="你的暱稱（可不填）" aria-label="你的暱稱">
+ <button class="b1" id="ch" ${live?'':'disabled'}>⚔️ 下戰帖給朋友${live?'':'（上線後開放）'}</button>
+ <button class="b3" id="cm">💬 複製成績去留言</button><button class="b3" id="ag">再玩一次</button>
+ <p style="font-weight:700">想學飛、考操作證？歡迎私訊「鋒哥飛行」</p>
+ <p class="sm">劇情與台詞為虛構，飛行與申請流程經過簡化。各機型的性能與電量警示以說明書為準；法規以民航局最新公告為準。</p></div>`,1);
+ if(mode=='e')on('hd',()=>begin('h'));on('ag',intro);
+ const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent='已複製，去貼上吧'}catch(e){b.insertAdjacentHTML('afterend',`<input readonly value="${esc(t)}" aria-label="長按複製">`)}};
+ on('cm',e=>cp(`#一人空拍現場 ${mode=='h'?'挑戰':'新手'}模式 ${sum} 分${mode=='h'?`・${sec} 秒`:''}，稱號「${ti}」${errs.length?`，我栽在第 ${errs[0].l+1} 關`:''}`,e.target));
+ if(live)on('ch',async e=>{const b=e.target,u=`${LIVE}?c=${sum}&t=${sec}&m=${mode}&n=${encodeURIComponent($('nick').value.trim().slice(0,8)||'朋友')}`,t=`我在《一人空拍現場生存模擬器》拿 ${sum} 分，換你被客戶催：`;try{if(navigator.share){await navigator.share({text:t,url:u});return}}catch(x){if(x.name=='AbortError')return}cp(t+u,b)})}
+
+/* ---------- 更新 ---------- */
+function took(){const f=st.hit;st.taken++;st.stage++;st.hold=0;st.shot=Math.min(st.need,st.shot+1);fx.push({x:d.x,y:d.y,t:0});snd(1100,.07,'square',.06);setTimeout(()=>snd(800,.07,'square',.06),70);toast('拍到了！','good',900);
+ const says=[['不夠壯觀，再高！','再高！我要看到台灣的形狀！','可以拍到我家屋頂嗎？再高！','好啦……其實這樣也很美。'],['不錯，再一個角度！','那個人是誰啊？','可以，收工！'],['上面風景比較好啦！','飛機怎麼在發抖？','好，這樣很穩！'],['飛到他們頭上拍，比較熱鬧！','旁邊拍也不錯嘛。','有拍到我嗎？'],['很好！最後一顆就好！','這次真的最後一顆！','保證是最後一顆！','再一顆，算我拜託你！']][lv];
+ say('客戶',says[Math.min(st.stage-1,says.length-1)]);
+ if(lv==3&&st.stage==1)st.crowd={x:400,to:200};if(lv==3&&st.stage==2&&st.crowd)st.crowd.to=235;
+ frames();
+ if(lv!=1&&lv!=4&&st.shot>=st.need)finish();
+ if(lv==1&&st.shot>=st.need&&st.handled>=3)finish()}
+function update(dt){st.t+=dt;const l=L[lv];
+ let jx=joy.x,jy=joy.y;if(keys.ArrowLeft)jx=-1;if(keys.ArrowRight)jx=1;if(keys.ArrowUp)jy=-1;if(keys.ArrowDown)jy=1;
+ if(st.fall){d.vy+=420*dt;d.vx*=.99;d.tilt+=5*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>=Y(0)){d.y=Y(0);st.safe=0;st.broke=1;boom();finish(true)}return}
+ if(st.land){d.vx*=.9;d.y+=70*dt;d.tilt*=.9;if(d.y>=Y(0)){d.y=Y(0);finish()}return}
+ const mx=108;d.vx+=(jx*mx-d.vx)*Math.min(1,dt*4);d.vy+=(jy*mx-d.vy)*Math.min(1,dt*4);
+ let w=0;const alt=ALT(d.y);
+ if(lv==2&&st.stage>0){const q=st.t-(st.w0??=st.t);w=clamp(q/1.2,0,1)*(.8+.35*Math.sin(q*2.1))*clamp(alt/105,.1,1.4)*150;if(alt>65&&w>75){st.safe-=13*dt;warn('wind','風太大，降低高度！')}}
+ if(lv==4)w=-0+38;st.wind=w;
+ d.x+=(d.vx+w*(lv==4&&!jx&&!jy?0:1))*dt;d.y+=d.vy*dt;d.tilt+=((d.vx-w*.6)/mx*.35-d.tilt)*Math.min(1,dt*8);
+ if(lv==2&&d.x>W+16){st.safe=0;st.broke=1;d.gone=true;st.end='飛機被風吹走，追不回來了。';finish(true);return}
+ d.x=clamp(d.x,18,lv==2?W+30:W-18);d.y=clamp(d.y,Y(150),Y(0));
+ if(lv==0&&alt>120){st.safe-=34*dt;warn('high','超過高度上限，快下來！');st.end='客戶滿意了，但你飛過高度上限。'}
+ if(lv==1){[1.2,5.2,9.4].forEach((t,i)=>{if(st.t>t&&st.walk.length==i){const s=['這台多少錢？','可以借我飛一下嗎？','我姪子也有一台！'][i];st.walk.push({x:W+20,s,k:i,st:0})}});
+  for(const p of st.walk){if(p.st==0){p.x-=(mode=='h'?98:82)*dt;if(!p.said&&p.x<250){p.said=1;say('路人',p.s);if(mode=='e')toast('有人靠近：先懸停，再請他退後');snd(420)}
+    if(p.x<82){p.st=2;st.handled++;st.safe-=32;d.vx=160;d.vy=-120;warn('bump'+p.k,'路人撞到你的手，飛機亂飄！');st.end='沒有請路人退後，被撞到手了。'}}
+   else p.x+=95*dt}
+  if(st.shot>=st.need&&st.handled>=3&&st.walk.every(p=>p.st))finish()}
+ if(lv==3&&st.crowd){const c=st.crowd,was=c.x;c.x+=clamp(c.to-c.x,-62*dt,62*dt);if(was>=275&&c.x<275)frames();if(Math.abs(d.x-c.x)<66&&alt>0){st.safe-=30*dt;warn('crowd','下面有人，快繞開！');st.end='你飛在人群正上方，萬一掉下來會砸到人。'}}
+ if(lv==4){st.bat-=(mode=='h'?3.3:2.9)*dt;if(st.bat<25&&!st.flags.low){st.flags.low=T;toast('低電量警示','bad');snd(900,.3,'square',.07)}
+  if(alt<3&&Math.abs(d.x-48)<30&&st.t>1){st.safe-=Math.max(0,(9-st.bat)*4);if(st.shot<1)st.end='飛機平安回家，但一顆都沒拍到。';else if(st.bat<9)st.end=`降落時只剩 ${Math.max(1,Math.round(st.bat))}% 的電，再晚一點就回不來了。`;say('你','電不夠了，今天到這裡。');finish();return}
+  if(st.bat<=4&&!(d.x<100&&alt<30)){ask();return}if(st.bat<=0){st.fall=1;st.end='差一點就到家，結果沒電了。';return}}
+ if(alt<1.5&&lv!=4&&Math.hypot(d.vx,d.vy)>40)warn('ground','太低了，小心碰到地面',.4);
+ st.hit=st.frames.find(f=>Math.abs(d.x-f.x)<27&&Math.abs(d.y-Y(f.m))<22);
+ if(st.hit){st.hold+=dt;if(st.hold>(lv==1?1.5:.95))took()}else st.hold=Math.max(0,st.hold-dt*2);
+ if(st.safe<=0&&!st.over){st.safe=0;if(lv==0||lv==3){finish()}else{st.fall=1}return}
+ if(st.t>l.t&&!st.over){st.end=st.end||'時間到，畫面沒拍完。';finish()}}
+function boom(){for(let i=0;i<14;i++)fx.push({p:1,x:d.x,y:d.y,vx:Math.random()*200-100,vy:-Math.random()*180,t:0});snd(90,.5,'sawtooth',.15)}
+function action(){if(!run)return;if(lv==1){const p=st.walk.find(p=>p.st==0&&p.x<265);if(!p){toast('還沒有人靠近');return}
+  if(Math.hypot(d.vx,d.vy)>26||joy.on&&Math.hypot(joy.x,joy.y)>.25){warn('move','先懸停，再開口！',8);return}
+  p.st=1;st.handled++;say('你','不好意思，飛行中，請退後！');toast('做得好！','good',1000);snd(740)}
+ if(lv==4&&!st.refuse){st.refuse=true;frames();$('act').hidden=true;say('你','電不夠了，先回家！');toast('往左回 H 停機坪降落','good');snd(740)}}
+
+/* ---------- 繪圖 ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function ell(c,x,y,a,b,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+function tree(c,x,y,s,a='#3d7a4d',b='#5a9c5e'){c.fillStyle='#6b4e37';c.fillRect(x-2*s,y-16*s,4*s,16*s);ell(c,x,y-26*s,13*s,15*s,a);ell(c,x-7*s,y-20*s,10*s,10*s,a);ell(c,x+4*s,y-30*s,8*s,9*s,b)}
+function cloud(c,x,y,s){for(const[a,b,r]of[[0,0,17],[18,-7,21],[40,-2,18],[56,4,12],[-14,5,11]])ell(c,x+a*s,y+b*s,r*s,r*s*.75,'#ffffffd0')}
+function hill(c,base,amp,f,col,ph){c.fillStyle=col;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=6)c.lineTo(x,base-amp*(.5+.5*Math.sin(x*f+ph)+.22*Math.sin(x*f*2.7+ph)));c.lineTo(W,H);c.fill()}
+function makeBg(){const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const c=o.getContext('2d');c.scale(S,S);const t=TH[L[lv].th];
+ let q=c.createLinearGradient(0,60,0,G);q.addColorStop(0,t[0]);q.addColorStop(1,t[1]);c.fillStyle=q;c.fillRect(0,0,W,H);
+ q=c.createRadialGradient(326,190,4,326,190,120);q.addColorStop(0,'#fffbe0');q.addColorStop(.16,'#fff4bc');q.addColorStop(.2,'#fff3b466');q.addColorStop(1,'#fff3b400');c.fillStyle=q;c.fillRect(190,60,200,260);
+ cloud(c,40,G-250,1);cloud(c,215,G-190,.7);
+ hill(c,G-40,80,.011,t[2]+'99',1+lv);hill(c,G-14,56,.017,t[3],3+lv*1.7);
+ if(lv==2){c.fillStyle='#3d8fb0';c.fillRect(0,G-34,W,40);c.fillStyle='#ffffff77';for(let i=0;i<16;i++)c.fillRect((i*67)%W,G-30+(i*13)%24,22,1.6);
+   c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(300,G-18);c.lineTo(306,G-92);c.lineTo(322,G-92);c.lineTo(328,G-18);c.fill();c.fillStyle='#d9534a';c.fillRect(304,G-70,20,12);c.fillRect(302,G-42,24,12);rr(c,303,G-106,22,14,3);c.fillStyle='#24435d';c.fill();c.fillStyle='#ffe9a0';c.fillRect(308,G-103,12,8)}
+ if(lv==0){for(const[x,h]of[[250,46],[272,70],[296,54],[318,84],[344,60]]){c.fillStyle='#e7e2d4';c.fillRect(x,G-h,20,h);c.fillStyle='#7ba4b8';for(let y=G-h+6;y<G-10;y+=11){c.fillRect(x+4,y,4,5);c.fillRect(x+12,y,4,5)}}}
+ if(lv==1||lv==4)for(const[x,s]of[[120,1],[160,.8],[338,1.1],[372,.9],[300,.7]])tree(c,x,G-2,s);
+ if(lv==3){c.fillStyle='#c9473f';c.beginPath();c.moveTo(250,G-46);c.lineTo(300,G-78);c.lineTo(350,G-46);c.fill();c.fillStyle='#f5ead2';c.fillRect(256,G-46,88,44);c.fillStyle='#24435d';c.fillRect(268,G-36,64,34);
+   const F=['#F2CF7E','#ff6b62','#2EC4B6'];c.strokeStyle='#fff';c.lineWidth=1.2;c.beginPath();c.moveTo(0,G-86);c.quadraticCurveTo(125,G-50,250,G-62);c.stroke();for(let i=0;i<13;i++){const u=i/13,x=u*250,y=(1-u)**2*(G-86)+2*u*(1-u)*(G-50)+u*u*(G-62);c.fillStyle=F[i%3];c.beginPath();c.moveTo(x,y);c.lineTo(x+13,y);c.lineTo(x+6,y+13);c.fill()}}
+ c.fillStyle=t[4];c.fillRect(0,G-6,W,H);c.fillStyle='#00000014';for(let i=0;i<40;i++)c.fillRect((i*53)%W,G+2+(i*7)%16,12,2);
+ if(lv==4){ell(c,48,G+3,34,8,'#1d3d58');ell(c,48,G+2,29,6,'#f3f8fb');c.fillStyle='#12304a';c.font='900 11px sans-serif';c.textAlign='center';c.fillText('H',48,G+6)}
+ return o}
+function person(x,o={}){const y=G+8,b=Math.sin(T*(o.sp||3)+(o.ph||0)),k=o.s||1;g.save();g.translate(x,y);g.scale((o.f||1)*k,k);ell(g,0,1,11,3,'#0003');
+ const w=o.walk?b*5:0;g.strokeStyle=o.leg||'#2a3b4d';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-3,-17);g.lineTo(-3-w,-1);g.moveTo(3,-17);g.lineTo(3+w,-1);g.stroke();
+ rr(g,-8,-38,16,23,6);g.fillStyle=o.c||'#4f8fbf';g.fill();
+ g.strokeStyle=o.c||'#4f8fbf';g.lineWidth=5;g.beginPath();if(o.ctrl){g.moveTo(-6,-32);g.lineTo(2,-24);g.moveTo(6,-32);g.lineTo(10,-25)}else if(o.up){g.moveTo(-6,-33);g.lineTo(-13,-44-b*3);g.moveTo(6,-33);g.lineTo(14,-45+b*3)}else{g.moveTo(-7,-32);g.lineTo(-10,-20+w*.4);g.moveTo(7,-32);g.lineTo(11,-21-w*.4)}g.stroke();
+ if(o.ctrl){rr(g,2,-29,14,7,2);g.fillStyle='#14202c';g.fill();g.strokeStyle='#dfe8ee';g.lineWidth=1.3;g.beginPath();g.moveTo(5,-29);g.lineTo(4,-35);g.moveTo(13,-29);g.lineTo(14,-35);g.stroke()}
+ ell(g,0,-46,7.5,8,'#f0c9a4');g.fillStyle=o.h||'#2b211b';g.beginPath();g.arc(0,-48,8,Math.PI,0);g.fill();if(o.cap){g.fillStyle=o.cap;g.beginPath();g.arc(0,-49,8.3,Math.PI,0);g.fill();g.fillRect(0,-51,13,3)}
+ g.fillStyle='#2b211b';g.fillRect(2,-46,1.8,2.4);g.fillRect(5.4,-46,1.8,2.4);if(o.open){ell(g,4.5,-41,2,1.6+Math.abs(b),'#8d3b34')}
+ g.restore()}
+function drone(){if(d.gone)return;const sh=clamp(1-ALT(d.y)/170,.2,1);ell(g,d.x,G+8,22*sh+4,4,`rgba(0,0,0,${.28*sh})`);
+ g.save();g.translate(d.x,d.y);g.rotate(d.tilt);
+ g.strokeStyle='#26343f';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(-9,0);g.lineTo(-23,-5);g.moveTo(9,0);g.lineTo(23,-5);g.stroke();
+ g.lineWidth=2;g.beginPath();g.moveTo(-9,4);g.lineTo(-13,13);g.moveTo(9,4);g.lineTo(13,13);g.stroke();
+ const lg=g.createLinearGradient(0,-8,0,8);lg.addColorStop(0,'#f5f8fa');lg.addColorStop(1,'#a9b7c2');rr(g,-13,-7,26,13,5);g.fillStyle=lg;g.fill();g.strokeStyle='#4a5b69';g.lineWidth=1;g.stroke();
+ ell(g,0,9,4.6,4.6,'#18242e');ell(g,1,10,2,2,'#7fc7ea');
+ for(const s of[-1,1]){g.fillStyle='#26343f';g.fillRect(s*23-2.5,-11,5,7);const stop=st&&st.fall,a=stop?16:16*Math.abs(Math.cos(T*46+s));ell(g,s*23,-12,16,2.6,'#ffffff66');g.fillStyle='#1a2630';g.fillRect(s*23-a,-13,a*2,2)}
+ ell(g,-23,-3,2.4,2.4,'#ff4d43');ell(g,23,-3,2.4,2.4,'#3dff8f');g.restore()}
+function txt(s,x,y,z=14,c='#fff',al='center'){g.font=`800 ${z}px "Noto Sans TC","PingFang TC",sans-serif`;g.textAlign=al;g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0b1b2e';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+function frame(f){const x=f.x,y=Y(f.m),safe=f.k=='s'&&mode=='e',col=safe?'#7FF3E3':'#F2CF7E',w=36,h=29,k=10;g.lineCap='square';for(const[lw,c]of[[6,'#0b1b2e'],[3,col]]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();for(const a of[-1,1])for(const b of[-1,1]){g.moveTo(x+a*w,y+b*(h-k));g.lineTo(x+a*w,y+b*h);g.lineTo(x+a*(w-k),y+b*h)}g.stroke()}
+ if(st.hit===f&&st.hold>0){g.fillStyle='#0b1b2e';g.fillRect(x-w,y+h+5,w*2,7);g.fillStyle=col;g.fillRect(x-w+1,y+h+6,(w*2-2)*clamp(st.hold/(lv==1?1.5:.95),0,1),5)}
+ if(mode=='e'){const s=f.lab||(st.frames.length>1?'客戶要的':'拍這裡');txt(s,x,y-h-7,13,col)}}
+function draw(){if(!bgc)bgc=makeBg();g.setTransform(1,0,0,1,0,0);g.drawImage(bgc,0,0);g.setTransform(S,0,0,S,0,0);
+ if(lv==0){const y=Y(120);g.fillStyle='#ff6b6233';g.fillRect(0,0,W,y);g.setLineDash([10,7]);g.lineWidth=3;g.strokeStyle='#ff4a40';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);txt('高度上限 120 公尺（400 呎）',8,y+17,13,'#ffe0dd','left')}
+ if(lv==3&&st.crowd){const c=st.crowd;g.fillStyle='#ff4a4038';g.fillRect(c.x-64,0,128,G);g.setLineDash([7,7]);g.strokeStyle='#ff4a40';g.lineWidth=2;g.strokeRect(c.x-64,-5,128,G+5);g.setLineDash([])}
+ if(st.wind>20&&lv!=1){g.strokeStyle='#ffffffb0';g.lineWidth=2;g.lineCap='round';for(let i=0;i<11;i++){const y=G-40-(i*37)%(G-190),v=lv==2?80+ALT(y)*3.4:120,x=(T*v+i*97)%(W+80)-60,n=lv==2?12+ALT(y)*.35:20;g.beginPath();g.moveTo(x,y);g.lineTo(x+n,y);g.stroke()}}
+ person(lv==4?122:52,{c:'#12304a',cap:'#2EC4B6',ctrl:1,sp:1.5});
+ if(lv!=3)person(lv==1?100:lv==4?164:102,{c:'#d98b3a',f:-1,up:1,open:1,sp:7});else person(20,{c:'#d98b3a',up:1,open:1,sp:7});
+ for(const p of st.walk)person(p.x,{c:['#a45fb0','#4c9f70','#c65b5b'][p.k],f:p.st?1:-1,walk:1,sp:9,open:!p.st});
+ if(lv==1&&run){const p=st.walk.find(p=>p.st==0&&p.said);if(p)txt('！',p.x,G-52,26,'#F2CF7E')}
+ if(st.crowd)for(let i=0;i<9;i++)person(st.crowd.x-52+i*13,{c:['#c65b5b','#4f8fbf','#e0b04c','#4c9f70','#a45fb0'][i%5],h:['#2b211b','#5b3a24','#111'][i%3],walk:Math.abs(st.crowd.to-st.crowd.x)>2,sp:8,ph:i*1.3,s:.86+(i%3)*.07,up:i%4==0});
+ if(!st.over||!st.fall)for(const f of st.frames)frame(f);
+ drone();
+ if(!d.gone){const a=Math.max(0,Math.round(ALT(d.y))),r=d.x>W-95;txt(lv==4?`電量 ${Math.max(0,Math.round(st.bat))}%`:`${a} 公尺`,d.x+(r?-32:32),d.y+22,14,lv==4&&st.bat<25||lv==0&&a>120?'#ff9a93':'#fff',r?'right':'left')}
+ for(const f of fx){f.t+=1/60;if(f.p){f.x+=f.vx/60;f.y+=f.vy/60;f.vy+=6;ell(g,f.x,f.y,3,3,`rgba(60,70,80,${clamp(1-f.t,0,1)})`)}else{g.strokeStyle=`rgba(255,255,255,${clamp(1-f.t*2.5,0,1)})`;g.lineWidth=5;g.beginPath();g.arc(f.x,f.y,20+f.t*150,0,7);g.stroke()}}fx=fx.filter(f=>f.t<1);
+ g.fillStyle='#0b1b2e';g.fillRect(0,H-152,W,152);const bx=100,by=H-76;ell(g,bx,by,60,60,'#1b3b57');ell(g,bx,by,54,54,'#12304a');g.fillStyle='#7FF3E3';for(let i=0;i<4;i++){g.save();g.translate(bx,by);g.rotate(i*Math.PI/2);g.beginPath();g.moveTo(0,-48);g.lineTo(7,-39);g.lineTo(-7,-39);g.fill();g.restore()}
+ ell(g,bx+joy.x*34,by+joy.y*34+3,26,26,'#0006');ell(g,bx+joy.x*34,by+joy.y*34,26,26,joy.on?'#7FF3E3':'#2EC4B6');
+ if($('act').hidden){txt('放開搖桿',290,H-84,16,'#bcd0de');txt('飛機就會懸停',290,H-60,16,'#bcd0de')}}
+
+/* ---------- 輸入與迴圈 ---------- */
+function size(){const r=$('app').getBoundingClientRect(),q=Math.min(2.5,devicePixelRatio||1),oh=H,al=d?ALT(d.y):0;cv.width=r.width*q;cv.height=r.height*q;S=cv.width/W;H=cv.height/S;G=H-230*(W/ (r.width||W))-4;G=Math.min(G,H-215);PM=(G-14-172)/150;document.documentElement.style.setProperty('--k',r.width/W);if(d)d.y=Y(al);bgc=null;
+ $('talk').style.bottom=152*r.width/W+'px'}
+const pt=e=>{const r=cv.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+let pid=null;function mv(e){const[x,y]=pt(e);let a=(x-100)/42,b=(y-(H-76))/42,n=Math.hypot(a,b);if(n>1){a/=n;b/=n}if(n<.18)a=b=0;joy.x=a;joy.y=b}
+cv.addEventListener('pointerdown',e=>{const[x,y]=pt(e);if(y>H-215&&x<235){pid=e.pointerId;joy.on=true;try{cv.setPointerCapture(pid)}catch(x){}mv(e)}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
+const up=e=>{if(e.pointerId===pid){pid=null;joy={x:0,y:0,on:false}}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+$('act').addEventListener('pointerdown',e=>{e.preventDefault();action()});$('act').addEventListener('keydown',e=>{if(e.key=='Enter')action()});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')&&run){keys[e.key]=1;e.preventDefault()}if(e.key==' '&&run){e.preventDefault();if(!e.repeat)action()}});addEventListener('keyup',e=>{delete keys[e.key]});addEventListener('blur',()=>{keys={};joy={x:0,y:0,on:false};pid=null});
+on('mute',()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'});
+addEventListener('resize',size);
+try{const q=new URLSearchParams(location.search);if(q.has('c')){const c=parseInt(q.get('c')),t=parseFloat(q.get('t'));if(c>=0&&c<=500)foe={c,t:t>=0?t:0,m:q.get('m')=='h'?'h':'e',n:(q.get('n')||'朋友').slice(0,8)}}}catch(e){}
+let last=0;function step(dt){T+=dt;if(run)update(dt);if(run||st.over)hud()}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!window.__hold)step(dt);draw();requestAnimationFrame(loop)}
+size();intro();requestAnimationFrame(loop);
+if(location.protocol=='file:')window.__g={get st(){return st},get d(){return d},get joy(){return joy},get run(){return run},get lv(){return lv},get H(){return H},Y,step,action,brief,scores:()=>scores};
+}
+</script>
+</body>
+</html>
